@@ -1,0 +1,47 @@
+{
+  "name": "bigdatacloud",
+  "version": "1.0.0",
+  "description": "Official Node.js/TypeScript SDK for BigDataCloud APIs — IP Geolocation, Reverse Geocoding, Phone & Email Verification, Network Engineering",
+  "main": "dist/index.js",
+  "module": "dist/index.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts --format cjs,esm --dts --clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "ip-geolocation",
+    "reverse-geocoding",
+    "bigdatacloud",
+    "geolocation",
+    "network-engineering"
+  ],
+  "author": "BigDataCloud Pty Ltd <support@bigdatacloud.com>",
+  "license": "MIT",
+  "homepage": "https://www.bigdatacloud.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bigdatacloudapi/bigdatacloud-node"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^25.6.0",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3"
+  }
+}
