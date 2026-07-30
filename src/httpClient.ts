@@ -37,7 +37,14 @@ function describeError(
 }
 
 export class HttpClient {
-  constructor(private readonly apiKey: string) {}
+  private readonly baseUrl: string;
+
+  constructor(
+    private readonly apiKey: string,
+    baseUrl: string = BASE_URL,
+  ) {
+    this.baseUrl = baseUrl;
+  }
 
   async get<T>(
     endpoint: string,
@@ -50,7 +57,7 @@ export class HttpClient {
       }
     }
 
-    const url = `${BASE_URL}${endpoint}?${query}`;
+    const url = `${this.baseUrl}${endpoint}?${query}`;
     const response = await fetch(url, {
       headers: {
         Accept: 'application/json',
