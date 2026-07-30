@@ -1,6 +1,6 @@
 {
   "name": "bigdatacloud",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official Node.js/TypeScript SDK for BigDataCloud APIs — IP Geolocation, Reverse Geocoding, Phone & Email Verification, Network Engineering",
   "main": "dist/index.js",
   "module": "dist/index.mjs",
