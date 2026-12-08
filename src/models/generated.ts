@@ -70,6 +70,35 @@ function asUnknownList(value: unknown): unknown[] | null {
   return value.slice();
 }
 
+function toJsonValue(value: unknown): unknown {
+  if (typeof value === 'bigint') return value.toString();
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map((item) => toJsonValue(item));
+  const withToJson = value as { toJSON?: () => unknown };
+  if (typeof withToJson.toJSON === 'function') return withToJson.toJSON();
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (key === 'raw') continue;
+    out[key] = toJsonValue(item);
+  }
+  return out;
+}
+
+function attachToJson<T extends JsonModel>(model: T, keys: readonly string[]): T {
+  Object.defineProperty(model, 'toJSON', {
+    enumerable: false,
+    configurable: true,
+    writable: true,
+    value(this: T) {
+      const out: Record<string, unknown> = {};
+      for (const key of keys) out[key] = toJsonValue((this as unknown as Record<string, unknown>)[key]);
+      out.extra = toJsonValue(this.extra);
+      return out;
+    },
+  });
+  return model;
+}
+
 export interface AsnInfo extends JsonModel {
   asn: string | null;
   asnNumeric: number | null;
@@ -91,10 +120,11 @@ export interface AsnInfo extends JsonModel {
 
 const AsnInfo_KEYS = ['asn', 'asnNumeric', 'organisation', 'name', 'registry', 'registeredCountry', 'registeredCountryName', 'registrationDate', 'registrationLastChange', 'totalIpv4Addresses', 'totalIpv4Prefixes', 'totalIpv4BogonPrefixes', 'totalIpv6Prefixes', 'totalIpv6BogonPrefixes', 'rank', 'rankText'] as const;
 
+/** @internal */
 export function decodeAsnInfo(value: unknown): AsnInfo | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     asn: asString(record.asn),
     asnNumeric: asNumber(record.asnNumeric),
     organisation: asString(record.organisation),
@@ -114,6 +144,7 @@ export function decodeAsnInfo(value: unknown): AsnInfo | null {
     raw: record,
     extra: extraFields(record, AsnInfo_KEYS),
   };
+  return attachToJson(model, AsnInfo_KEYS);
 }
 
 export interface IsoAdminLanguage extends JsonModel {
@@ -125,10 +156,11 @@ export interface IsoAdminLanguage extends JsonModel {
 
 const IsoAdminLanguage_KEYS = ['isoAlpha3', 'isoAlpha2', 'isoName', 'nativeName'] as const;
 
+/** @internal */
 export function decodeIsoAdminLanguage(value: unknown): IsoAdminLanguage | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     isoAlpha3: asString(record.isoAlpha3),
     isoAlpha2: asString(record.isoAlpha2),
     isoName: asString(record.isoName),
@@ -136,6 +168,7 @@ export function decodeIsoAdminLanguage(value: unknown): IsoAdminLanguage | null 
     raw: record,
     extra: extraFields(record, IsoAdminLanguage_KEYS),
   };
+  return attachToJson(model, IsoAdminLanguage_KEYS);
 }
 
 export interface Currency extends JsonModel {
@@ -147,10 +180,11 @@ export interface Currency extends JsonModel {
 
 const Currency_KEYS = ['numericCode', 'code', 'name', 'minorUnits'] as const;
 
+/** @internal */
 export function decodeCurrency(value: unknown): Currency | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     numericCode: asNumber(record.numericCode),
     code: asString(record.code),
     name: asString(record.name),
@@ -158,6 +192,7 @@ export function decodeCurrency(value: unknown): Currency | null {
     raw: record,
     extra: extraFields(record, Currency_KEYS),
   };
+  return attachToJson(model, Currency_KEYS);
 }
 
 export interface WbClassification extends JsonModel {
@@ -168,16 +203,18 @@ export interface WbClassification extends JsonModel {
 
 const WbClassification_KEYS = ['id', 'iso2Code', 'value'] as const;
 
+/** @internal */
 export function decodeWbClassification(value: unknown): WbClassification | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     id: asString(record.id),
     iso2Code: asString(record.iso2Code),
     value: asString(record.value),
     raw: record,
     extra: extraFields(record, WbClassification_KEYS),
   };
+  return attachToJson(model, WbClassification_KEYS);
 }
 
 export interface CountryInfo extends JsonModel {
@@ -201,10 +238,11 @@ export interface CountryInfo extends JsonModel {
 
 const CountryInfo_KEYS = ['isoAlpha2', 'isoAlpha3', 'm49Code', 'name', 'isoName', 'isoNameFull', 'isoAdminLanguages', 'unRegion', 'currency', 'wbRegion', 'wbIncomeLevel', 'callingCode', 'countryFlagEmoji', 'wikidataId', 'geonameId', 'isIndependent'] as const;
 
+/** @internal */
 export function decodeCountryInfo(value: unknown): CountryInfo | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     isoAlpha2: asString(record.isoAlpha2),
     isoAlpha3: asString(record.isoAlpha3),
     m49Code: asNumber(record.m49Code),
@@ -224,6 +262,7 @@ export function decodeCountryInfo(value: unknown): CountryInfo | null {
     raw: record,
     extra: extraFields(record, CountryInfo_KEYS),
   };
+  return attachToJson(model, CountryInfo_KEYS);
 }
 
 export interface CountryByIpResponse extends JsonModel {
@@ -236,10 +275,11 @@ export interface CountryByIpResponse extends JsonModel {
 
 const CountryByIpResponse_KEYS = ['ip', 'localityLanguageRequested', 'isReachableGlobally', 'country', 'lastUpdated'] as const;
 
+/** @internal */
 export function decodeCountryByIpResponse(value: unknown): CountryByIpResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     ip: asString(record.ip),
     localityLanguageRequested: asString(record.localityLanguageRequested),
     isReachableGlobally: asBoolean(record.isReachableGlobally),
@@ -248,6 +288,7 @@ export function decodeCountryByIpResponse(value: unknown): CountryByIpResponse |
     raw: record,
     extra: extraFields(record, CountryByIpResponse_KEYS),
   };
+  return attachToJson(model, CountryByIpResponse_KEYS);
 }
 
 export interface HazardReport extends JsonModel {
@@ -277,10 +318,11 @@ export interface HazardReport extends JsonModel {
 
 const HazardReport_KEYS = ['isKnownAsTorServer', 'isKnownAsVpn', 'isKnownAsProxy', 'isSpamhausDrop', 'isSpamhausEdrop', 'isSpamhausAsnDrop', 'isBlacklistedUceprotect', 'isBlacklistedBlocklistDe', 'isKnownAsMailServer', 'mailServerDomain', 'isKnownAsPublicRouter', 'isBogon', 'isUnreachable', 'hostingLikelihood', 'isHostingAsn', 'isCellular', 'iCloudPrivateRelay', 'isAnycast'] as const;
 
+/** @internal */
 export function decodeHazardReport(value: unknown): HazardReport | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     isKnownAsTorServer: asBoolean(record.isKnownAsTorServer),
     isKnownAsVpn: asBoolean(record.isKnownAsVpn),
     isKnownAsProxy: asBoolean(record.isKnownAsProxy),
@@ -302,6 +344,7 @@ export function decodeHazardReport(value: unknown): HazardReport | null {
     raw: record,
     extra: extraFields(record, HazardReport_KEYS),
   };
+  return attachToJson(model, HazardReport_KEYS);
 }
 
 export interface Fips extends JsonModel {
@@ -313,10 +356,11 @@ export interface Fips extends JsonModel {
 
 const Fips_KEYS = ['state', 'county', 'countySubdivision', 'place'] as const;
 
+/** @internal */
 export function decodeFips(value: unknown): Fips | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     state: asString(record.state),
     county: asString(record.county),
     countySubdivision: asString(record.countySubdivision),
@@ -324,6 +368,7 @@ export function decodeFips(value: unknown): Fips | null {
     raw: record,
     extra: extraFields(record, Fips_KEYS),
   };
+  return attachToJson(model, Fips_KEYS);
 }
 
 export interface TimezoneResponse extends JsonModel {
@@ -340,10 +385,11 @@ export interface TimezoneResponse extends JsonModel {
 
 const TimezoneResponse_KEYS = ['ianaTimeId', 'displayName', 'effectiveTimeZoneFull', 'effectiveTimeZoneShort', 'utcOffsetSeconds', 'utcOffset', 'isDaylightSavingTime', 'localTime', 'utcTime'] as const;
 
+/** @internal */
 export function decodeTimezoneResponse(value: unknown): TimezoneResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     ianaTimeId: asString(record.ianaTimeId),
     displayName: asString(record.displayName),
     effectiveTimeZoneFull: asString(record.effectiveTimeZoneFull),
@@ -356,6 +402,7 @@ export function decodeTimezoneResponse(value: unknown): TimezoneResponse | null 
     raw: record,
     extra: extraFields(record, TimezoneResponse_KEYS),
   };
+  return attachToJson(model, TimezoneResponse_KEYS);
 }
 
 export interface AdministrativeArea extends JsonModel {
@@ -372,10 +419,11 @@ export interface AdministrativeArea extends JsonModel {
 
 const AdministrativeArea_KEYS = ['name', 'description', 'isoName', 'order', 'adminLevel', 'isoCode', 'wikidataId', 'geonameId', 'chinaAdminCode'] as const;
 
+/** @internal */
 export function decodeAdministrativeArea(value: unknown): AdministrativeArea | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     name: asString(record.name),
     description: asString(record.description),
     isoName: asString(record.isoName),
@@ -388,6 +436,7 @@ export function decodeAdministrativeArea(value: unknown): AdministrativeArea | n
     raw: record,
     extra: extraFields(record, AdministrativeArea_KEYS),
   };
+  return attachToJson(model, AdministrativeArea_KEYS);
 }
 
 export interface LocalityInfo extends JsonModel {
@@ -397,15 +446,17 @@ export interface LocalityInfo extends JsonModel {
 
 const LocalityInfo_KEYS = ['administrative', 'informative'] as const;
 
+/** @internal */
 export function decodeLocalityInfo(value: unknown): LocalityInfo | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     administrative: mapList(record.administrative, decodeAdministrativeArea),
     informative: mapList(record.informative, decodeAdministrativeArea),
     raw: record,
     extra: extraFields(record, LocalityInfo_KEYS),
   };
+  return attachToJson(model, LocalityInfo_KEYS);
 }
 
 export interface Location extends JsonModel {
@@ -428,10 +479,11 @@ export interface Location extends JsonModel {
 
 const Location_KEYS = ['principalSubdivision', 'isoPrincipalSubdivision', 'isoPrincipalSubdivisionCode', 'continent', 'continentCode', 'city', 'localityName', 'postcode', 'latitude', 'longitude', 'plusCode', 'fips', 'csdCode', 'timeZone', 'localityInfo'] as const;
 
+/** @internal */
 export function decodeLocation(value: unknown): Location | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     principalSubdivision: asString(record.principalSubdivision),
     isoPrincipalSubdivision: asString(record.isoPrincipalSubdivision),
     isoPrincipalSubdivisionCode: asString(record.isoPrincipalSubdivisionCode),
@@ -450,6 +502,7 @@ export function decodeLocation(value: unknown): Location | null {
     raw: record,
     extra: extraFields(record, Location_KEYS),
   };
+  return attachToJson(model, Location_KEYS);
 }
 
 export interface AsnSummary extends JsonModel {
@@ -467,10 +520,11 @@ export interface AsnSummary extends JsonModel {
 
 const AsnSummary_KEYS = ['asn', 'asnNumeric', 'organisation', 'name', 'registry', 'registeredCountry', 'registeredCountryName', 'totalIpv4Addresses', 'rank', 'rankText'] as const;
 
+/** @internal */
 export function decodeAsnSummary(value: unknown): AsnSummary | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     asn: asString(record.asn),
     asnNumeric: asNumber(record.asnNumeric),
     organisation: asString(record.organisation),
@@ -484,6 +538,7 @@ export function decodeAsnSummary(value: unknown): AsnSummary | null {
     raw: record,
     extra: extraFields(record, AsnSummary_KEYS),
   };
+  return attachToJson(model, AsnSummary_KEYS);
 }
 
 export interface Network extends JsonModel {
@@ -505,10 +560,11 @@ export interface Network extends JsonModel {
 
 const Network_KEYS = ['registry', 'registryStatus', 'registeredCountry', 'registeredCountryName', 'organisation', 'isReachableGlobally', 'isBogon', 'bgpPrefix', 'bgpPrefixNetworkAddress', 'bgpPrefixLastAddress', 'totalAddresses', 'carriers', 'viaCarriers'] as const;
 
+/** @internal */
 export function decodeNetwork(value: unknown): Network | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     registry: asString(record.registry),
     registryStatus: asString(record.registryStatus),
     registeredCountry: asString(record.registeredCountry),
@@ -525,6 +581,7 @@ export function decodeNetwork(value: unknown): Network | null {
     raw: record,
     extra: extraFields(record, Network_KEYS),
   };
+  return attachToJson(model, Network_KEYS);
 }
 
 export interface IpGeolocationResponse extends JsonModel {
@@ -539,10 +596,11 @@ export interface IpGeolocationResponse extends JsonModel {
 
 const IpGeolocationResponse_KEYS = ['ip', 'localityLanguageRequested', 'isReachableGlobally', 'country', 'location', 'lastUpdated', 'network'] as const;
 
+/** @internal */
 export function decodeIpGeolocationResponse(value: unknown): IpGeolocationResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     ip: asString(record.ip),
     localityLanguageRequested: asString(record.localityLanguageRequested),
     isReachableGlobally: asBoolean(record.isReachableGlobally),
@@ -553,6 +611,7 @@ export function decodeIpGeolocationResponse(value: unknown): IpGeolocationRespon
     raw: record,
     extra: extraFields(record, IpGeolocationResponse_KEYS),
   };
+  return attachToJson(model, IpGeolocationResponse_KEYS);
 }
 
 export interface GeoPoint extends JsonModel {
@@ -562,15 +621,17 @@ export interface GeoPoint extends JsonModel {
 
 const GeoPoint_KEYS = ['latitude', 'longitude'] as const;
 
+/** @internal */
 export function decodeGeoPoint(value: unknown): GeoPoint | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     latitude: asNumber(record.latitude),
     longitude: asNumber(record.longitude),
     raw: record,
     extra: extraFields(record, GeoPoint_KEYS),
   };
+  return attachToJson(model, GeoPoint_KEYS);
 }
 
 export interface IpGeolocationFullResponse extends JsonModel {
@@ -590,10 +651,11 @@ export interface IpGeolocationFullResponse extends JsonModel {
 
 const IpGeolocationFullResponse_KEYS = ['ip', 'localityLanguageRequested', 'isReachableGlobally', 'country', 'location', 'lastUpdated', 'network', 'confidence', 'confidenceArea', 'securityThreat', 'deploymentExtentKm', 'hazardReport'] as const;
 
+/** @internal */
 export function decodeIpGeolocationFullResponse(value: unknown): IpGeolocationFullResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     ip: asString(record.ip),
     localityLanguageRequested: asString(record.localityLanguageRequested),
     isReachableGlobally: asBoolean(record.isReachableGlobally),
@@ -609,6 +671,7 @@ export function decodeIpGeolocationFullResponse(value: unknown): IpGeolocationFu
     raw: record,
     extra: extraFields(record, IpGeolocationFullResponse_KEYS),
   };
+  return attachToJson(model, IpGeolocationFullResponse_KEYS);
 }
 
 export interface IpGeolocationWithConfidenceAreaResponse extends JsonModel {
@@ -626,10 +689,11 @@ export interface IpGeolocationWithConfidenceAreaResponse extends JsonModel {
 
 const IpGeolocationWithConfidenceAreaResponse_KEYS = ['ip', 'localityLanguageRequested', 'isReachableGlobally', 'country', 'location', 'lastUpdated', 'network', 'confidence', 'confidenceArea', 'deploymentExtentKm'] as const;
 
+/** @internal */
 export function decodeIpGeolocationWithConfidenceAreaResponse(value: unknown): IpGeolocationWithConfidenceAreaResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     ip: asString(record.ip),
     localityLanguageRequested: asString(record.localityLanguageRequested),
     isReachableGlobally: asBoolean(record.isReachableGlobally),
@@ -643,6 +707,7 @@ export function decodeIpGeolocationWithConfidenceAreaResponse(value: unknown): I
     raw: record,
     extra: extraFields(record, IpGeolocationWithConfidenceAreaResponse_KEYS),
   };
+  return attachToJson(model, IpGeolocationWithConfidenceAreaResponse_KEYS);
 }
 
 export interface NetworkByIpResponse extends JsonModel {
@@ -665,10 +730,11 @@ export interface NetworkByIpResponse extends JsonModel {
 
 const NetworkByIpResponse_KEYS = ['ip', 'registry', 'registryStatus', 'registeredCountry', 'registeredCountryName', 'organisation', 'isReachableGlobally', 'isBogon', 'bgpPrefix', 'bgpPrefixNetworkAddress', 'bgpPrefixLastAddress', 'totalAddresses', 'carriers', 'viaCarriers'] as const;
 
+/** @internal */
 export function decodeNetworkByIpResponse(value: unknown): NetworkByIpResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     ip: asString(record.ip),
     registry: asString(record.registry),
     registryStatus: asString(record.registryStatus),
@@ -686,6 +752,7 @@ export function decodeNetworkByIpResponse(value: unknown): NetworkByIpResponse |
     raw: record,
     extra: extraFields(record, NetworkByIpResponse_KEYS),
   };
+  return attachToJson(model, NetworkByIpResponse_KEYS);
 }
 
 export interface UserAgentResponse extends JsonModel {
@@ -703,10 +770,11 @@ export interface UserAgentResponse extends JsonModel {
 
 const UserAgentResponse_KEYS = ['device', 'os', 'userAgent', 'family', 'versionMajor', 'versionMinor', 'versionPatch', 'isSpider', 'isMobile', 'userAgentDisplay'] as const;
 
+/** @internal */
 export function decodeUserAgentResponse(value: unknown): UserAgentResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     device: asString(record.device),
     os: asString(record.os),
     userAgent: asString(record.userAgent),
@@ -720,6 +788,7 @@ export function decodeUserAgentResponse(value: unknown): UserAgentResponse | nul
     raw: record,
     extra: extraFields(record, UserAgentResponse_KEYS),
   };
+  return attachToJson(model, UserAgentResponse_KEYS);
 }
 
 export interface UserRisk extends JsonModel {
@@ -729,15 +798,17 @@ export interface UserRisk extends JsonModel {
 
 const UserRisk_KEYS = ['risk', 'description'] as const;
 
+/** @internal */
 export function decodeUserRisk(value: unknown): UserRisk | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     risk: asString(record.risk),
     description: asString(record.description),
     raw: record,
     extra: extraFields(record, UserRisk_KEYS),
   };
+  return attachToJson(model, UserRisk_KEYS);
 }
 
 export interface AsnInfoFullResponse extends JsonModel {
@@ -766,10 +837,11 @@ export interface AsnInfoFullResponse extends JsonModel {
 
 const AsnInfoFullResponse_KEYS = ['asn', 'asnNumeric', 'organisation', 'name', 'registry', 'registeredCountry', 'registeredCountryName', 'registrationDate', 'registrationLastChange', 'totalIpv4Addresses', 'totalIpv4Prefixes', 'totalIpv4BogonPrefixes', 'totalIpv6Prefixes', 'totalIpv6BogonPrefixes', 'totalReceivingFrom', 'rank', 'receivingFrom', 'rankText', 'totalTransitTo', 'transitTo', 'confidenceArea'] as const;
 
+/** @internal */
 export function decodeAsnInfoFullResponse(value: unknown): AsnInfoFullResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     asn: asString(record.asn),
     asnNumeric: asNumber(record.asnNumeric),
     organisation: asString(record.organisation),
@@ -794,6 +866,7 @@ export function decodeAsnInfoFullResponse(value: unknown): AsnInfoFullResponse |
     raw: record,
     extra: extraFields(record, AsnInfoFullResponse_KEYS),
   };
+  return attachToJson(model, AsnInfoFullResponse_KEYS);
 }
 
 export interface ReceivingFromResponse extends JsonModel {
@@ -819,10 +892,11 @@ export interface ReceivingFromResponse extends JsonModel {
 
 const ReceivingFromResponse_KEYS = ['asn', 'asnNumeric', 'organisation', 'name', 'registry', 'registeredCountry', 'registeredCountryName', 'registrationDate', 'registrationLastChange', 'totalIpv4Addresses', 'totalIpv4Prefixes', 'totalIpv4BogonPrefixes', 'totalIpv6Prefixes', 'totalIpv6BogonPrefixes', 'totalReceivingFrom', 'rank', 'receivingFrom', 'rankText'] as const;
 
+/** @internal */
 export function decodeReceivingFromResponse(value: unknown): ReceivingFromResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     asn: asString(record.asn),
     asnNumeric: asNumber(record.asnNumeric),
     organisation: asString(record.organisation),
@@ -844,6 +918,7 @@ export function decodeReceivingFromResponse(value: unknown): ReceivingFromRespon
     raw: record,
     extra: extraFields(record, ReceivingFromResponse_KEYS),
   };
+  return attachToJson(model, ReceivingFromResponse_KEYS);
 }
 
 export interface TransitToResponse extends JsonModel {
@@ -869,10 +944,11 @@ export interface TransitToResponse extends JsonModel {
 
 const TransitToResponse_KEYS = ['asn', 'asnNumeric', 'organisation', 'name', 'registry', 'registeredCountry', 'registeredCountryName', 'registrationDate', 'registrationLastChange', 'totalIpv4Addresses', 'totalIpv4Prefixes', 'totalIpv4BogonPrefixes', 'totalIpv6Prefixes', 'totalIpv6BogonPrefixes', 'rank', 'rankText', 'totalTransitTo', 'transitTo'] as const;
 
+/** @internal */
 export function decodeTransitToResponse(value: unknown): TransitToResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     asn: asString(record.asn),
     asnNumeric: asNumber(record.asnNumeric),
     organisation: asString(record.organisation),
@@ -894,6 +970,7 @@ export function decodeTransitToResponse(value: unknown): TransitToResponse | nul
     raw: record,
     extra: extraFields(record, TransitToResponse_KEYS),
   };
+  return attachToJson(model, TransitToResponse_KEYS);
 }
 
 export interface AsnRankListResponse extends JsonModel {
@@ -905,10 +982,11 @@ export interface AsnRankListResponse extends JsonModel {
 
 const AsnRankListResponse_KEYS = ['total', 'offset', 'batch', 'asns'] as const;
 
+/** @internal */
 export function decodeAsnRankListResponse(value: unknown): AsnRankListResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     total: asNumber(record.total),
     offset: asNumber(record.offset),
     batch: asNumber(record.batch),
@@ -916,6 +994,7 @@ export function decodeAsnRankListResponse(value: unknown): AsnRankListResponse |
     raw: record,
     extra: extraFields(record, AsnRankListResponse_KEYS),
   };
+  return attachToJson(model, AsnRankListResponse_KEYS);
 }
 
 export interface BgpPrefix extends JsonModel {
@@ -930,10 +1009,11 @@ export interface BgpPrefix extends JsonModel {
 
 const BgpPrefix_KEYS = ['bgpPrefix', 'bgpPrefixNetworkAddress', 'bgpPrefixLastAddress', 'registryStatus', 'isBogon', 'isAnnounced', 'carriers'] as const;
 
+/** @internal */
 export function decodeBgpPrefix(value: unknown): BgpPrefix | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     bgpPrefix: asString(record.bgpPrefix),
     bgpPrefixNetworkAddress: asString(record.bgpPrefixNetworkAddress),
     bgpPrefixLastAddress: asString(record.bgpPrefixLastAddress),
@@ -944,6 +1024,7 @@ export function decodeBgpPrefix(value: unknown): BgpPrefix | null {
     raw: record,
     extra: extraFields(record, BgpPrefix_KEYS),
   };
+  return attachToJson(model, BgpPrefix_KEYS);
 }
 
 export interface PrefixesListResponse extends JsonModel {
@@ -955,10 +1036,11 @@ export interface PrefixesListResponse extends JsonModel {
 
 const PrefixesListResponse_KEYS = ['total', 'offset', 'batch', 'prefixes'] as const;
 
+/** @internal */
 export function decodePrefixesListResponse(value: unknown): PrefixesListResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     total: asNumber(record.total),
     offset: asNumber(record.offset),
     batch: asNumber(record.batch),
@@ -966,6 +1048,7 @@ export function decodePrefixesListResponse(value: unknown): PrefixesListResponse
     raw: record,
     extra: extraFields(record, PrefixesListResponse_KEYS),
   };
+  return attachToJson(model, PrefixesListResponse_KEYS);
 }
 
 export interface RirAddressStats extends JsonModel {
@@ -979,10 +1062,11 @@ export interface RirAddressStats extends JsonModel {
 
 const RirAddressStats_KEYS = ['name', 'totalAddresses', 'totalAnnounced', 'totalBogon'] as const;
 
+/** @internal */
 export function decodeRirAddressStats(value: unknown): RirAddressStats | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     name: asString(record.name),
     totalAddresses: asBigInt(record.totalAddresses),
     totalAnnounced: asBigInt(record.totalAnnounced),
@@ -990,6 +1074,7 @@ export function decodeRirAddressStats(value: unknown): RirAddressStats | null {
     raw: record,
     extra: extraFields(record, RirAddressStats_KEYS),
   };
+  return attachToJson(model, RirAddressStats_KEYS);
 }
 
 export interface AddressSpaceDistribution extends JsonModel {
@@ -1004,10 +1089,11 @@ export interface AddressSpaceDistribution extends JsonModel {
 
 const AddressSpaceDistribution_KEYS = ['name', 'totalAddresses', 'totalAnnounced', 'totalBogon', 'rirs'] as const;
 
+/** @internal */
 export function decodeAddressSpaceDistribution(value: unknown): AddressSpaceDistribution | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     name: asString(record.name),
     totalAddresses: asBigInt(record.totalAddresses),
     totalAnnounced: asBigInt(record.totalAnnounced),
@@ -1016,6 +1102,7 @@ export function decodeAddressSpaceDistribution(value: unknown): AddressSpaceDist
     raw: record,
     extra: extraFields(record, AddressSpaceDistribution_KEYS),
   };
+  return attachToJson(model, AddressSpaceDistribution_KEYS);
 }
 
 export interface AddressSpaceStatsIpv4Response extends JsonModel {
@@ -1032,10 +1119,11 @@ export interface AddressSpaceStatsIpv4Response extends JsonModel {
 
 const AddressSpaceStatsIpv4Response_KEYS = ['totalAddresses', 'totalAnnounced', 'totalBogon', 'distribution', 'updated', 'bgpDataTimeStamp', 'registryDataTimeStamp'] as const;
 
+/** @internal */
 export function decodeAddressSpaceStatsIpv4Response(value: unknown): AddressSpaceStatsIpv4Response | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     totalAddresses: asBigInt(record.totalAddresses),
     totalAnnounced: asBigInt(record.totalAnnounced),
     totalBogon: asNumber(record.totalBogon),
@@ -1046,6 +1134,7 @@ export function decodeAddressSpaceStatsIpv4Response(value: unknown): AddressSpac
     raw: record,
     extra: extraFields(record, AddressSpaceStatsIpv4Response_KEYS),
   };
+  return attachToJson(model, AddressSpaceStatsIpv4Response_KEYS);
 }
 
 export interface CidrNetwork extends JsonModel {
@@ -1077,10 +1166,11 @@ export interface CidrNetwork extends JsonModel {
 
 const CidrNetwork_KEYS = ['cidr', 'type', 'deepCount', 'totalAnnounced', 'size', 'bogonsCount', 'subnets', 'registry', 'registryStatus', 'registeredCountry', 'registeredCountryName', 'organisation', 'isReachableGlobally', 'isBogon', 'bgpPrefix', 'bgpPrefixNetworkAddress', 'bgpPrefixLastAddress', 'totalAddresses', 'carriers', 'viaCarriers', 'totalSubnets'] as const;
 
+/** @internal */
 export function decodeCidrNetwork(value: unknown): CidrNetwork | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     cidr: asString(record.cidr),
     type: asString(record.type),
     deepCount: asNumber(record.deepCount),
@@ -1105,6 +1195,7 @@ export function decodeCidrNetwork(value: unknown): CidrNetwork | null {
     raw: record,
     extra: extraFields(record, CidrNetwork_KEYS),
   };
+  return attachToJson(model, CidrNetwork_KEYS);
 }
 
 export interface RegisteredSubnet extends JsonModel {
@@ -1117,10 +1208,11 @@ export interface RegisteredSubnet extends JsonModel {
 
 const RegisteredSubnet_KEYS = ['startAddress', 'endAddress', 'organisation', 'registeredCountry', 'registeredCountryName'] as const;
 
+/** @internal */
 export function decodeRegisteredSubnet(value: unknown): RegisteredSubnet | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     startAddress: asString(record.startAddress),
     endAddress: asString(record.endAddress),
     organisation: asString(record.organisation),
@@ -1129,6 +1221,7 @@ export function decodeRegisteredSubnet(value: unknown): RegisteredSubnet | null 
     raw: record,
     extra: extraFields(record, RegisteredSubnet_KEYS),
   };
+  return attachToJson(model, RegisteredSubnet_KEYS);
 }
 
 export interface AnnouncedNetwork extends JsonModel {
@@ -1152,10 +1245,11 @@ export interface AnnouncedNetwork extends JsonModel {
 
 const AnnouncedNetwork_KEYS = ['registry', 'registryStatus', 'registeredCountry', 'registeredCountryName', 'organisation', 'isReachableGlobally', 'isBogon', 'bgpPrefix', 'bgpPrefixNetworkAddress', 'bgpPrefixLastAddress', 'totalAddresses', 'carriers', 'viaCarriers', 'totalSubnets', 'subnets'] as const;
 
+/** @internal */
 export function decodeAnnouncedNetwork(value: unknown): AnnouncedNetwork | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     registry: asString(record.registry),
     registryStatus: asString(record.registryStatus),
     registeredCountry: asString(record.registeredCountry),
@@ -1174,6 +1268,7 @@ export function decodeAnnouncedNetwork(value: unknown): AnnouncedNetwork | null 
     raw: record,
     extra: extraFields(record, AnnouncedNetwork_KEYS),
   };
+  return attachToJson(model, AnnouncedNetwork_KEYS);
 }
 
 export interface NetworksByCidrResponse extends JsonModel {
@@ -1185,10 +1280,11 @@ export interface NetworksByCidrResponse extends JsonModel {
 
 const NetworksByCidrResponse_KEYS = ['cidr', 'parent', 'networks', 'network'] as const;
 
+/** @internal */
 export function decodeNetworksByCidrResponse(value: unknown): NetworksByCidrResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     cidr: asString(record.cidr),
     parent: asString(record.parent),
     networks: mapList(record.networks, decodeCidrNetwork),
@@ -1196,6 +1292,7 @@ export function decodeNetworksByCidrResponse(value: unknown): NetworksByCidrResp
     raw: record,
     extra: extraFields(record, NetworksByCidrResponse_KEYS),
   };
+  return attachToJson(model, NetworksByCidrResponse_KEYS);
 }
 
 export interface TorExitNode extends JsonModel {
@@ -1207,10 +1304,11 @@ export interface TorExitNode extends JsonModel {
 
 const TorExitNode_KEYS = ['ip', 'countryName', 'countryCode', 'carriers'] as const;
 
+/** @internal */
 export function decodeTorExitNode(value: unknown): TorExitNode | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     ip: asString(record.ip),
     countryName: asString(record.countryName),
     countryCode: asString(record.countryCode),
@@ -1218,6 +1316,7 @@ export function decodeTorExitNode(value: unknown): TorExitNode | null {
     raw: record,
     extra: extraFields(record, TorExitNode_KEYS),
   };
+  return attachToJson(model, TorExitNode_KEYS);
 }
 
 export interface TorExitNodesResponse extends JsonModel {
@@ -1229,10 +1328,11 @@ export interface TorExitNodesResponse extends JsonModel {
 
 const TorExitNodesResponse_KEYS = ['total', 'offset', 'batch', 'nodes'] as const;
 
+/** @internal */
 export function decodeTorExitNodesResponse(value: unknown): TorExitNodesResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     total: asNumber(record.total),
     offset: asNumber(record.offset),
     batch: asNumber(record.batch),
@@ -1240,6 +1340,7 @@ export function decodeTorExitNodesResponse(value: unknown): TorExitNodesResponse
     raw: record,
     extra: extraFields(record, TorExitNodesResponse_KEYS),
   };
+  return attachToJson(model, TorExitNodesResponse_KEYS);
 }
 
 export interface EmailVerificationResponse extends JsonModel {
@@ -1253,10 +1354,11 @@ export interface EmailVerificationResponse extends JsonModel {
 
 const EmailVerificationResponse_KEYS = ['inputData', 'isValid', 'isSyntaxValid', 'isMailServerDefined', 'isKnownSpammerDomain', 'isDisposable'] as const;
 
+/** @internal */
 export function decodeEmailVerificationResponse(value: unknown): EmailVerificationResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     inputData: asString(record.inputData),
     isValid: asBoolean(record.isValid),
     isSyntaxValid: asBoolean(record.isSyntaxValid),
@@ -1266,6 +1368,7 @@ export function decodeEmailVerificationResponse(value: unknown): EmailVerificati
     raw: record,
     extra: extraFields(record, EmailVerificationResponse_KEYS),
   };
+  return attachToJson(model, EmailVerificationResponse_KEYS);
 }
 
 export interface PhoneValidationResponse extends JsonModel {
@@ -1280,10 +1383,11 @@ export interface PhoneValidationResponse extends JsonModel {
 
 const PhoneValidationResponse_KEYS = ['isValid', 'e164Format', 'internationalFormat', 'nationalFormat', 'location', 'lineType', 'country'] as const;
 
+/** @internal */
 export function decodePhoneValidationResponse(value: unknown): PhoneValidationResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     isValid: asBoolean(record.isValid),
     e164Format: asString(record.e164Format),
     internationalFormat: asString(record.internationalFormat),
@@ -1294,6 +1398,7 @@ export function decodePhoneValidationResponse(value: unknown): PhoneValidationRe
     raw: record,
     extra: extraFields(record, PhoneValidationResponse_KEYS),
   };
+  return attachToJson(model, PhoneValidationResponse_KEYS);
 }
 
 export interface ReverseGeocodeResponse extends JsonModel {
@@ -1317,10 +1422,11 @@ export interface ReverseGeocodeResponse extends JsonModel {
 
 const ReverseGeocodeResponse_KEYS = ['latitude', 'longitude', 'localityLanguageRequested', 'continent', 'continentCode', 'countryName', 'countryCode', 'principalSubdivision', 'principalSubdivisionCode', 'city', 'locality', 'postcode', 'plusCode', 'fips', 'csdCode', 'localityInfo'] as const;
 
+/** @internal */
 export function decodeReverseGeocodeResponse(value: unknown): ReverseGeocodeResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     latitude: asNumber(record.latitude),
     longitude: asNumber(record.longitude),
     localityLanguageRequested: asString(record.localityLanguageRequested),
@@ -1340,6 +1446,7 @@ export function decodeReverseGeocodeResponse(value: unknown): ReverseGeocodeResp
     raw: record,
     extra: extraFields(record, ReverseGeocodeResponse_KEYS),
   };
+  return attachToJson(model, ReverseGeocodeResponse_KEYS);
 }
 
 export interface ReverseGeocodeWithTimezoneResponse extends JsonModel {
@@ -1364,10 +1471,11 @@ export interface ReverseGeocodeWithTimezoneResponse extends JsonModel {
 
 const ReverseGeocodeWithTimezoneResponse_KEYS = ['latitude', 'longitude', 'localityLanguageRequested', 'continent', 'continentCode', 'countryName', 'countryCode', 'principalSubdivision', 'principalSubdivisionCode', 'city', 'locality', 'postcode', 'plusCode', 'fips', 'csdCode', 'localityInfo', 'timeZone'] as const;
 
+/** @internal */
 export function decodeReverseGeocodeWithTimezoneResponse(value: unknown): ReverseGeocodeWithTimezoneResponse | null {
   const record = asRecord(value);
   if (!record) return null;
-  return {
+  const model = {
     latitude: asNumber(record.latitude),
     longitude: asNumber(record.longitude),
     localityLanguageRequested: asString(record.localityLanguageRequested),
@@ -1388,6 +1496,7 @@ export function decodeReverseGeocodeWithTimezoneResponse(value: unknown): Revers
     raw: record,
     extra: extraFields(record, ReverseGeocodeWithTimezoneResponse_KEYS),
   };
+  return attachToJson(model, ReverseGeocodeWithTimezoneResponse_KEYS);
 }
 
 

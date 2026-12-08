@@ -15,7 +15,7 @@ export type ErrorKind =
 export interface BigDataCloudErrorInit {
   kind: ErrorKind;
   message: string;
-  statusCode?: number;
+  statusCode?: number | null;
   description?: string;
   path?: string;
   responseBody?: string;
@@ -106,10 +106,21 @@ export function readErrorDescription(body: string): string | undefined {
   }
 }
 
-/** Replace a secret with at most its first four characters. */
+/** Replace every occurrence of a secret with `[redacted]`. Nothing of the secret is kept. */
 export function redactSecret(text: string, secret: string): string {
   if (!secret || !text.includes(secret)) return text;
-  return text.split(secret).join(`${secret.slice(0, 4)}…`);
+  return text.split(secret).join('[redacted]');
+}
+
+/** A copy of `cause` whose message and stack cannot contain the API key. */
+export function redactCause(cause: unknown, secret: string): Error {
+  const message = cause instanceof Error ? cause.message : String(cause);
+  const wrapped = new Error(redactSecret(message, secret));
+  wrapped.name = cause instanceof Error ? cause.name : 'Error';
+  if (cause instanceof Error && typeof cause.stack === 'string') {
+    wrapped.stack = redactSecret(cause.stack, secret);
+  }
+  return wrapped;
 }
 
 export function configurationError(message: string): BigDataCloudError {
@@ -117,5 +128,5 @@ export function configurationError(message: string): BigDataCloudError {
 }
 
 export function isRetryableStatus(status: number): boolean {
-  return status === 500 || status === 502 || status === 503 || status === 504;
+  return status >= 500 && status <= 599;
 }

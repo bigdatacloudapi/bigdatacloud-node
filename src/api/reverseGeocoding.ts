@@ -12,7 +12,11 @@ import { assertCoordinates, integerParam, languageParam, type LanguageOption } f
 
 /** Reverse geocoding package. Three endpoints. */
 export class ReverseGeocodingApi {
-  constructor(private readonly http: HttpClient) {}
+  readonly #http: HttpClient;
+
+  constructor(http: HttpClient) {
+    this.#http = http;
+  }
 
   /** City, locality, subdivision and country for a coordinate pair. */
   async reverseGeocode(
@@ -22,7 +26,7 @@ export class ReverseGeocodingApi {
   ): Promise<ReverseGeocodeResponse> {
     assertCoordinates(latitude, longitude);
     return expectModel(
-      decodeReverseGeocodeResponse(await this.http.get('reverse-geocode', {
+      decodeReverseGeocodeResponse(await this.#http.get('reverse-geocode', {
         latitude,
         longitude,
         localityLanguage: languageParam(localityLanguageOrOptions),
@@ -39,7 +43,7 @@ export class ReverseGeocodingApi {
   ): Promise<ReverseGeocodeWithTimezoneResponse> {
     assertCoordinates(latitude, longitude);
     return expectModel(
-      decodeReverseGeocodeWithTimezoneResponse(await this.http.get('reverse-geocode-with-timezone', {
+      decodeReverseGeocodeWithTimezoneResponse(await this.#http.get('reverse-geocode-with-timezone', {
         latitude,
         longitude,
         localityLanguage: languageParam(localityLanguageOrOptions),
@@ -57,7 +61,7 @@ export class ReverseGeocodingApi {
     assertCoordinates(latitude, longitude);
     const utc = typeof utcOrOptions === 'number' ? utcOrOptions : utcOrOptions?.utcReference;
     return expectModel(
-      decodeTimezoneResponse(await this.http.get('timezone-by-location', {
+      decodeTimezoneResponse(await this.#http.get('timezone-by-location', {
         latitude,
         longitude,
         utcReference: integerParam('utcReference', utc),

@@ -643,7 +643,8 @@ describe('errors', () => {
       assert.ok(error instanceof BigDataCloudError);
       assert.equal(error.message.includes(secret), false);
       assert.equal(error.responseBody.includes('SUPERSECRET'), false);
-      assert.match(error.responseBody, /abcd/);
+      assert.match(error.responseBody, /\[redacted\]/);
+      assert.equal(error.responseBody.includes('abcd'), false);
       return true;
     });
   });
@@ -747,20 +748,7 @@ describe('validation', () => {
     await srv.stop();
   });
 
-  it('restricts client.request to /data/ and returns raw JSON', async () => {
-    if (!srv.port) await srv.start();
-    srv.reset();
-    srv.responder = () => ({ status: 200, body: JSON.stringify({ hello: true, zzUnknownFutureField: 'kept' }) });
-    const c = client();
-    const body = await c.request('/data/ip-geolocation', { ip: EXAMPLE_IP }) as Record<string, unknown>;
-    assert.equal(body.zzUnknownFutureField, 'kept');
-    assert.equal(srv.captured[0]!.headers['x-bdc-key'], 'test-key');
-    assert.deepEqual(queryOf(srv.captured[0]!.url), { ip: EXAMPLE_IP });
-
-    srv.reset();
-    await c.request('user-risk');
-    assert.equal(new URL(srv.captured[0]!.url, srv.origin).pathname, '/data/user-risk');
-
+  it('rejects conflicting asn values and a baseUrl query', async () => {
     let calls = 0;
     const guarded = new BigDataCloudClient('test-key', {
       fetch: async () => {
@@ -768,14 +756,6 @@ describe('validation', () => {
         return new Response('{}', { status: 200 });
       },
     });
-    await assert.rejects(() => guarded.request('https://example.com/data/ip-geolocation'), (error: unknown) => {
-      assert.ok(error instanceof BigDataCloudError);
-      assert.equal(error.kind, 'Configuration');
-      return true;
-    });
-    await assert.rejects(() => guarded.request('/data/../secret'));
-    await assert.rejects(() => guarded.request('/other/ip-geolocation'));
-    await assert.rejects(() => guarded.request('/data/ip-geolocation', { key: 'nope' }));
     await assert.rejects(() => guarded.networkEngineering.getBgpPrefixes('AS1', { asn: 'AS2' }), (error: unknown) => {
       assert.ok(error instanceof BigDataCloudError);
       assert.equal(error.kind, 'Configuration');
@@ -788,6 +768,7 @@ describe('validation', () => {
       return true;
     });
     assert.equal(calls, 0);
+    assert.equal('request' in guarded, false);
   });
 
   it('keeps a path on baseUrl', async () => {
@@ -810,7 +791,7 @@ describe('validation', () => {
     const announced = '39614081257132168796771975168';
     srv.reset();
     srv.responder = () => ({ status: 200, body: readFileSync(join(fixtureDir, 'ipv6-with-confidence.json'), 'utf8') });
-    const geo = await client().ipGeolocation.getWithConfidenceArea('2001:db8:4860::8888');
+    const geo = await client().ipGeolocation.getWithConfidenceArea('2001:db8::1');
     assert.equal(typeof geo.network?.totalAddresses, 'bigint');
     assert.equal(geo.network?.totalAddresses, BigInt(exact));
     assert.equal(geo.network?.totalAddresses?.toString(), exact);

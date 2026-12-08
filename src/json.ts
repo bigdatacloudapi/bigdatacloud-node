@@ -1,89 +1,40 @@
 /**
- * JSON.parse drops digits past 2^53. Address counts can be 128-bit integers,
- * so those tokens are decoded as bigint and every other value stays as JSON.parse left it.
+ * JSON.parse drops digits past 2^53. Only the address-count fields need the
+ * exact integer; every other number stays as JSON.parse produced it.
  */
-const MARK = '\u0000bdc-int:';
+const EXACT_COUNT_KEYS = new Set(['totalAddresses', 'totalAnnounced', 'size']);
 const MAX_SAFE = BigInt(Number.MAX_SAFE_INTEGER);
+const HUGE_INTEGER = /\d{16}/;
+
+interface ParseContext {
+  source?: string;
+}
 
 export function parseJson(text: string): unknown {
-  return revive(JSON.parse(markUnsafeIntegers(text)));
+  if (!HUGE_INTEGER.test(text)) return JSON.parse(text);
+  return JSON.parse(text, (key: string, value: unknown, context?: ParseContext) => {
+    if (!EXACT_COUNT_KEYS.has(key)) return value;
+    const source = context?.source;
+    if (typeof source !== 'string' || !/^-?(?:0|[1-9]\d*)$/.test(source)) return value;
+    try {
+      const big = BigInt(source);
+      if (big > MAX_SAFE || big < -MAX_SAFE) return big;
+    } catch {
+      return value;
+    }
+    return value;
+  });
 }
 
-function markUnsafeIntegers(text: string): string {
-  let out = '';
-  let i = 0;
-  while (i < text.length) {
-    const c = text[i]!;
-    if (c === '"') {
-      const start = i;
-      i += 1;
-      while (i < text.length) {
-        if (text[i] === '\\') {
-          i += 2;
-          continue;
-        }
-        if (text[i] === '"') {
-          i += 1;
-          break;
-        }
-        i += 1;
-      }
-      out += text.slice(start, i);
-      continue;
-    }
-    if (c === '-' || (c >= '0' && c <= '9')) {
-      const token = readNumber(text, i);
-      if (token.integer) {
-        try {
-          const big = BigInt(token.lexeme);
-          if (big > MAX_SAFE || big < -MAX_SAFE) {
-            out += `"\\u0000bdc-int:${token.lexeme}"`;
-            i = token.end;
-            continue;
-          }
-        } catch {
-          // Leave a token JSON.parse will reject.
-        }
-      }
-      out += token.lexeme;
-      i = token.end;
-      continue;
-    }
-    out += c;
-    i += 1;
-  }
-  return out;
+/** JSON.stringify replacer. Bigints become decimal strings; nothing else changes. */
+export function bigintReplacer(_key: string, value: unknown): unknown {
+  return typeof value === 'bigint' ? value.toString() : value;
 }
 
-function readNumber(text: string, start: number): { end: number; integer: boolean; lexeme: string } {
-  let i = start;
-  if (text[i] === '-') i += 1;
-  const digitsAt = i;
-  while (i < text.length && text[i]! >= '0' && text[i]! <= '9') i += 1;
-  if (i === digitsAt) return { end: start + 1, integer: false, lexeme: text[start]! };
-  let integer = true;
-  if (i < text.length && (text[i] === '.' || text[i] === 'e' || text[i] === 'E')) {
-    integer = false;
-    if (text[i] === '.') {
-      i += 1;
-      while (i < text.length && text[i]! >= '0' && text[i]! <= '9') i += 1;
-    }
-    if (i < text.length && (text[i] === 'e' || text[i] === 'E')) {
-      i += 1;
-      if (i < text.length && (text[i] === '+' || text[i] === '-')) i += 1;
-      while (i < text.length && text[i]! >= '0' && text[i]! <= '9') i += 1;
-    }
-  }
-  return { end: i, integer, lexeme: text.slice(start, i) };
-}
-
-function revive(value: unknown): unknown {
-  if (typeof value === 'string' && value.startsWith(MARK)) return BigInt(value.slice(MARK.length));
-  if (Array.isArray(value)) return value.map(revive);
-  if (value && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(value)) out[key] = revive(item);
-    return out;
-  }
-  return value;
+/**
+ * A JSON-safe copy of `value`. Bigints become decimal strings.
+ * Use this for `raw`, which is the parsed payload and can hold a bigint.
+ */
+export function toJsonSafe(value: unknown): unknown {
+  return JSON.parse(JSON.stringify(value, bigintReplacer));
 }

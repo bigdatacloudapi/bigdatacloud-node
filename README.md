@@ -45,7 +45,7 @@ The keyed API is for server-side use. Do not ship the key in a browser, a mobile
 const client = new BigDataCloudClient(apiKey, {
   baseUrl: 'https://api-bdc.net', // optional
   timeout: 30_000,                 // milliseconds
-  maxRetries: 2,                   // extra attempts after a network error or HTTP 500/502/503/504
+  maxRetries: 2,                   // extra attempts after a network error or any HTTP 5xx (3 attempts in total)
 });
 ```
 
@@ -137,9 +137,9 @@ Failures throw `BigDataCloudError`. `kind` is stable. `description` is the serve
 | `QuotaExceeded` | 403 whose description contains both "monthly" and "reached" |
 | `AccessDenied` | any other 403. The word "quota" on its own is not a quota error |
 | `NotFound` | 404 |
-| `InvalidRequest` | 400, 401, 405 or 406. The API does not send HTTP 401 for a bad key |
-| `Server` | 5xx after retries, or a 200 body that was not a JSON object |
-| `Network` | Connection failure or timeout, after retries. `statusCode` is null |
+| `InvalidRequest` | 400, 401, 405, 406 or 429. The API does not send HTTP 401 for a bad key. 429 is not retried |
+| `Server` | 5xx after retries, a redirect, or a 2xx body that was empty, `null` or not JSON |
+| `Network` | Connection failure or timeout, including a stall while reading the body, after retries. `statusCode` is null |
 
 ```ts
 import { BigDataCloudError } from 'bigdatacloud';
@@ -151,19 +151,18 @@ try {
 }
 ```
 
-The client retries only GET requests, and only on a network error or HTTP 500, 502, 503 or 504. Back-off is exponential with jitter, at most `maxRetries` extra attempts (default 2).
+The client retries only GET requests, and only on a network error or any HTTP 5xx. Back-off is exponential with jitter, at most `maxRetries` extra attempts (default 2, so 3 attempts in total). 429 and every other 4xx are not retried. A redirect is not followed; it is a `Server` error, and the key is not sent to the other host.
 
 ## Raw and extra fields
 
-Each object has `raw` (the parsed JSON for that object) and `extra` (keys this SDK does not model). Nested objects have their own `raw` and `extra`. A field the API adds tomorrow is readable the day it ships. Missing booleans stay `null`, not `false`. Missing numbers stay `null`, not `0`. `totalAddresses`, `totalAnnounced` and `size` are `bigint`, so an IPv6 address count above 2^53 stays exact.
+Each object has `raw` (the parsed JSON for that object) and `extra` (keys this SDK does not model). Nested objects have their own `raw` and `extra`. A field the API adds tomorrow is readable the day it ships. Missing booleans stay `null`, not `false`. Missing numbers stay `null`, not `0`. `totalAddresses`, `totalAnnounced` and `size` are `bigint`, so an IPv6 address count above 2^53 stays exact. `JSON.stringify` on a response writes those counts as decimal strings and leaves out `raw`. For `raw`, use `toJsonSafe(value)` or `JSON.stringify(value, bigintReplacer)`.
 
 ```ts
 const geo = await client.ipGeolocation.get('54.91.86.70');
 console.log(geo.extra.zzUnknownFutureField);
 console.log(geo.country?.extra);
+console.log(JSON.stringify(geo));
 ```
-
-`client.request(path, params)` is the escape hatch for a `/data/` path this package does not wrap yet. It returns the parsed JSON. Paths outside `/data/` are rejected.
 
 ## Versioning and changelog
 
@@ -177,6 +176,9 @@ Upgrading from 1.x:
 - Pass paging as an options object: `getAsnRankList({ batchSize: 10 })`. Positional numbers still work and emit a deprecation warning.
 - `getBgpPrefixes` takes `{ asn, isv4 }`. The old boolean argument and the `ipv4` option still work and are deprecated.
 - Do not send `localityLanguage` yourself if you want the server default. The client no longer adds `en` for you.
+- Address counts are `bigint`. `totalAddresses / 256` throws a TypeError. Use `bigint` arithmetic, or `Number(totalAddresses)` only when the value is inside the safe integer range.
+- `AsnRankEntry` and `NetworkByCidrResponse` are no longer exported. Use `NetworksByCidrResponse`.
+- Node.js 22 or newer is required.
 
 ## Support and licence
 

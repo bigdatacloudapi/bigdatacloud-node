@@ -3,7 +3,7 @@ import { NetworkEngineeringApi } from './api/networkEngineering.js';
 import { ReverseGeocodingApi } from './api/reverseGeocoding.js';
 import { VerificationApi } from './api/verification.js';
 import { BigDataCloudError } from './error.js';
-import { HttpClient, type QueryParams, type TransportOptions } from './httpClient.js';
+import { HttpClient, type TransportOptions } from './httpClient.js';
 
 export type ClientOptions = TransportOptions;
 
@@ -23,14 +23,14 @@ export class BigDataCloudClient {
   readonly networkEngineering: NetworkEngineeringApi;
   readonly verification: VerificationApi;
   readonly reverseGeocoding: ReverseGeocodingApi;
-  private readonly http: HttpClient;
+  readonly #http: HttpClient;
 
   constructor(apiKey: string, options: ClientOptions = {}) {
-    this.http = new HttpClient(apiKey, options);
-    this.ipGeolocation = new IpGeolocationApi(this.http);
-    this.networkEngineering = new NetworkEngineeringApi(this.http);
-    this.verification = new VerificationApi(this.http);
-    this.reverseGeocoding = new ReverseGeocodingApi(this.http);
+    this.#http = new HttpClient(apiKey, options);
+    this.ipGeolocation = new IpGeolocationApi(this.#http);
+    this.networkEngineering = new NetworkEngineeringApi(this.#http);
+    this.verification = new VerificationApi(this.#http);
+    this.reverseGeocoding = new ReverseGeocodingApi(this.#http);
   }
 
   /**
@@ -46,13 +46,5 @@ export class BigDataCloudClient {
       });
     }
     return new BigDataCloudClient(key, options);
-  }
-
-  /**
-   * Low-level GET for a path under `/data/` that this SDK does not model yet.
-   * Returns the parsed JSON, including fields this package does not know.
-   */
-  request(path: string, params: QueryParams = {}): Promise<unknown> {
-    return this.http.get(path, params);
   }
 }

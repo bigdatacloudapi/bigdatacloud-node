@@ -7,9 +7,14 @@
   "types": "dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     }
   },
   "files": [
@@ -19,9 +24,9 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "node scripts/write-version.mjs && tsup",
     "typecheck": "tsc --noEmit",
-    "lint": "tsc --noEmit",
+    "lint": "tsc --noEmit -p tsconfig.test.json",
     "test": "tsx --test tests/*.test.ts",
     "prepublishOnly": "npm run build && npm test"
   },
@@ -47,7 +52,7 @@
     "provenance": true
   },
   "devDependencies": {
-    "@types/node": "^25.6.0",
+    "@types/node": "^22.20.7",
     "esbuild": "^0.28.2",
     "tsup": "^8.5.1",
     "tsx": "^4.23.1",

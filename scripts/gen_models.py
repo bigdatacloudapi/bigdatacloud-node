@@ -210,10 +210,11 @@ def emit_decoder(name, fields):
     lines = [
         f'const {name}_KEYS = [{keys}] as const;',
         '',
+        f'/** @internal */',
         f'export function decode{name}(value: unknown): {name} | null {{',
         '  const record = asRecord(value);',
         '  if (!record) return null;',
-        '  return {',
+        '  const model = {',
     ]
     for f in fields:
         prop = f['name']
@@ -229,6 +230,7 @@ def emit_decoder(name, fields):
     lines.append('    raw: record,')
     lines.append(f'    extra: extraFields(record, {name}_KEYS),')
     lines.append('  };')
+    lines.append(f'  return attachToJson(model, {name}_KEYS);')
     lines.append('}')
     return '\n'.join(lines)
 
@@ -303,6 +305,35 @@ function asUnknownList(value: unknown): unknown[] | null {
   if (value == null) return null;
   if (!Array.isArray(value)) return null;
   return value.slice();
+}
+
+function toJsonValue(value: unknown): unknown {
+  if (typeof value === 'bigint') return value.toString();
+  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) return value.map((item) => toJsonValue(item));
+  const withToJson = value as { toJSON?: () => unknown };
+  if (typeof withToJson.toJSON === 'function') return withToJson.toJSON();
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (key === 'raw') continue;
+    out[key] = toJsonValue(item);
+  }
+  return out;
+}
+
+function attachToJson<T extends JsonModel>(model: T, keys: readonly string[]): T {
+  Object.defineProperty(model, 'toJSON', {
+    enumerable: false,
+    configurable: true,
+    writable: true,
+    value(this: T) {
+      const out: Record<string, unknown> = {};
+      for (const key of keys) out[key] = toJsonValue((this as unknown as Record<string, unknown>)[key]);
+      out.extra = toJsonValue(this.extra);
+      return out;
+    },
+  });
+  return model;
 }
 '''
 

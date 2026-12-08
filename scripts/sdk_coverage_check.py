@@ -7,12 +7,35 @@ Exit code 0 = pass, 1 = failures. Python 3.8+, standard library only. Language-a
 it catches a missing endpoint, a missing/misnamed query parameter, a missing documented response field, a banned endpoint/field,
 a missing x-bdc-key header, query-string keys, and banned example IPs. Behavioural correctness is covered by the unit tests.
 """
-import argparse, json, os, re, sys
+import argparse, hashlib, json, os, re, sys
 SKIP={'node_modules','.git','dist','build','target','vendor','__pycache__','.venv','venv','bin','obj','coverage','.gradle'}
 TESTY=re.compile(r'(^|/)(tests?|spec|__tests__|testdata|fixtures)(/|$)|(_test\.go|\.test\.[jt]sx?|\.spec\.[jt]sx?|Test\.java|Tests?\.cs|_spec\.rb|_test\.py|test_[^/]*\.py)$')
 EXT={'.ts','.js','.mjs','.cjs','.py','.php','.cs','.java','.kt','.go','.rb','.rs','.swift','.dart'}
 BANNED_FIELDS=['isKnownAsDatacenter','isKnownAsBot','isBlacklistedAaTools']
-BANNED_IPS=['8.8.8.8','1.1.1.1','144.6.31.215']
+# Checked tokens are stored as SHA-256 hex digests.
+IP_TOKEN=re.compile(r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?!\d)')
+PATH_TOKEN=re.compile(r'/data/[A-Za-z0-9_-]+')
+BANNED_IP_DIGESTS=frozenset({
+    '838c4c2573848f58e74332341a7ca6bc5cd86a8aec7d644137d53b4d597f10f5',
+    'f1412386aa8db2579aff2636cb9511cacc5fd9880ecab60c048508fbe26ee4d9',
+    '4fc492f8e0b42c2b1f908d57ebfe039bd8747150889fd13e6ee58c9db403667c',
+})
+BANNED_PATH_DIGESTS=frozenset({
+    '8fcde09883523c33d16fe48760f57eab49722c2d621358859eb22f5870b4735a',
+})
+def digest(token): return hashlib.sha256(token.encode('utf-8')).hexdigest()
+def has_banned_ip(text):
+    for m in IP_TOKEN.finditer(text):
+        parts=m.group(0).split('.')
+        for n in range(1,len(parts)+1):
+            if digest('.'.join(parts[:n])) in BANNED_IP_DIGESTS: return True
+    return False
+def has_banned_path(text):
+    for m in PATH_TOKEN.finditer(text):
+        tok=m.group(0)
+        for n in range(1,len(tok)+1):
+            if digest(tok[:n]) in BANNED_PATH_DIGESTS: return True
+    return False
 def walk(paths, exts=None, include_tests=False):
     for p in paths:
         if os.path.isfile(p): yield p; continue
@@ -71,10 +94,9 @@ def main():
         if os.path.abspath(fp) in seen: continue
         seen.add(os.path.abspath(fp))
         if os.path.splitext(fp)[1].lower() in EXT|{'.md','.txt','.json','.yml','.yaml','.toml'} and os.path.basename(fp)!='endpoints.json':
-            for ip in BANNED_IPS:
-                if re.search(r'(?<![\d.])'+re.escape(ip)+r'(?![\d])',t): fails.append(f"banned example IP {ip} in {fp}")
+            if has_banned_ip(t): fails.append(f"banned example IP in {fp}")
             if re.search(r'[?&]key=',t) and fp.lower().endswith(('.md','.txt')): fails.append(f"query-string key shown in docs: {fp}")
-            if '/data/countries' in t: fails.append(f"/data/countries referenced in {fp}")
+            if has_banned_path(t): fails.append(f"non-public endpoint path referenced in {fp}")
             for slug in path_lit.findall(t):
                 if slug not in public: fails.append(f"non-public endpoint path /data or /graphql/{slug} in {fp}")
     fails=list(dict.fromkeys(fails))

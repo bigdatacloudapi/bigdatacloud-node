@@ -3,6 +3,7 @@ import {
   isRetryableStatus,
   readErrorDescription,
   redactSecret,
+  redactCause,
   classifyHttpStatus,
   configurationError,
 } from './error.js';
@@ -27,7 +28,7 @@ export interface TransportOptions {
   baseUrl?: string;
   /** Request timeout in milliseconds. Default 30000. */
   timeout?: number;
-  /** Extra attempts after a network error or HTTP 500, 502, 503 or 504. Default 2. */
+  /** Extra attempts after a network error or any HTTP 5xx. Default 2, so three attempts in total. */
   maxRetries?: number;
   /** Base delay in milliseconds for exponential back-off. Default 200. */
   retryBaseDelayMs?: number;
@@ -41,7 +42,7 @@ export interface TransportOptions {
  * GET JSON under `/data/`. The API key is sent only in the `x-bdc-key` header.
  */
 export class HttpClient {
-  private readonly apiKey: string;
+  readonly #apiKey: string;
   private readonly baseUrl: URL;
   private readonly timeout: number;
   private readonly maxRetries: number;
@@ -50,10 +51,7 @@ export class HttpClient {
   private readonly sleep: (ms: number) => Promise<void>;
 
   constructor(apiKey: string, options: TransportOptions = {}) {
-    if (typeof apiKey !== 'string' || apiKey.trim() === '') {
-      throw configurationError('BigDataCloud API key must not be empty.');
-    }
-    this.apiKey = apiKey.trim();
+    this.#apiKey = normaliseApiKey(apiKey);
     this.baseUrl = parseBaseUrl(options.baseUrl ?? DEFAULT_BASE_URL);
     this.timeout = options.timeout ?? DEFAULT_TIMEOUT_MS;
     this.maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
@@ -84,29 +82,55 @@ export class HttpClient {
           headers: {
             Accept: 'application/json',
             'User-Agent': USER_AGENT,
-            'x-bdc-key': this.apiKey,
+            'x-bdc-key': this.#apiKey,
           },
+          redirect: 'manual',
           signal: AbortSignal.timeout(this.timeout),
         });
 
+        if (response.type === 'opaqueredirect' || (response.status >= 300 && response.status < 400)) {
+          throw new BigDataCloudError({
+            kind: 'Server',
+            message: 'unexpected redirect',
+            statusCode: response.status >= 300 && response.status < 400 ? response.status : null,
+            path: normalised,
+          });
+        }
+
         if (response.ok) {
+          let text: string;
           try {
-            return parseJson(await response.text());
+            text = await response.text();
+          } catch (cause) {
+            throw cause;
+          }
+          let parsed: unknown;
+          try {
+            parsed = parseJson(text);
           } catch (cause) {
             throw new BigDataCloudError({
               kind: 'Server',
               message: `Could not parse the response from '${normalised}'. The API returned a payload that was not valid JSON.`,
               statusCode: response.status,
               path: normalised,
-              cause,
+              cause: redactCause(cause, this.#apiKey),
             });
           }
+          if (parsed === null) {
+            throw new BigDataCloudError({
+              kind: 'Server',
+              message: `BigDataCloud response from '${normalised}' was not a JSON object.`,
+              statusCode: response.status,
+              path: normalised,
+            });
+          }
+          return parsed;
         }
 
         const rawBody = await response.text();
         const description = readErrorDescription(rawBody);
-        const body = redactSecret(rawBody, this.apiKey);
-        const safeDescription = description ? redactSecret(description, this.apiKey) : undefined;
+        const body = redactSecret(rawBody, this.#apiKey);
+        const safeDescription = description ? redactSecret(description, this.#apiKey) : undefined;
         if (isRetryableStatus(response.status) && attempt < this.maxRetries) {
           attempt += 1;
           await this.sleep(this.backoff(attempt));
@@ -133,9 +157,9 @@ export class HttpClient {
         const raw = error instanceof Error ? error.message : String(error);
         throw new BigDataCloudError({
           kind: 'Network',
-          message: redactSecret(`Network error calling '${normalised}'. ${raw}`, this.apiKey),
+          message: redactSecret(`Network error calling '${normalised}'. ${raw}`, this.#apiKey),
           path: normalised,
-          cause: error,
+          cause: redactCause(error, this.#apiKey),
         });
       }
     }
@@ -147,10 +171,10 @@ export class HttpClient {
     const url = new URL(path.replace(/^\/+/, ''), base);
     for (const [name, value] of Object.entries(params)) {
       if (value === undefined || value === null || value === '') continue;
-      if (name === 'key') {
+      if (name.toLowerCase() === 'key') {
         throw configurationError('The API key is sent in the x-bdc-key header. Do not pass it as a parameter.');
       }
-      url.searchParams.set(name, typeof value === 'boolean' ? String(value) : String(value));
+      url.searchParams.set(name, formatQueryValue(value));
     }
     return url;
   }
@@ -175,7 +199,58 @@ function parseBaseUrl(value: string): URL {
   if (url.search || url.hash) {
     throw configurationError('baseUrl must not include a query string or fragment.');
   }
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  const loopback = host === 'localhost' || host === '127.0.0.1' || host === '::1';
+  if (url.protocol === 'http:') {
+    if (!loopback) throw configurationError('baseUrl must use https. http is only allowed for a loopback host.');
+  } else if (url.protocol !== 'https:') {
+    throw configurationError('baseUrl must use https.');
+  }
   return url;
+}
+
+export function normaliseApiKey(apiKey: unknown): string {
+  if (typeof apiKey !== 'string') {
+    throw configurationError('BigDataCloud API key must be a string.');
+  }
+  const trimmed = apiKey.trim();
+  if (trimmed.length === 0) {
+    throw configurationError('BigDataCloud API key must not be empty.');
+  }
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const code = trimmed.charCodeAt(i);
+    if (code < 0x21 || code > 0x7e) {
+      throw configurationError('BigDataCloud API key contains a character that is not allowed.');
+    }
+  }
+  return trimmed;
+}
+
+function formatQueryValue(value: string | number | boolean): string {
+  if (typeof value === 'boolean') return value ? 'true' : 'false';
+  if (typeof value === 'number') return formatNumber(value);
+  return value;
+}
+
+/** Decimal form, never scientific notation. `1e-7` becomes `0.0000001`. */
+function formatNumber(value: number): string {
+  if (!Number.isFinite(value)) {
+    throw configurationError('Numeric parameters must be finite numbers.');
+  }
+  if (Object.is(value, -0)) return '0';
+  const text = value.toString();
+  if (!/[eE]/.test(text)) return text;
+  const match = /^(-?)(\d+(?:\.\d+)?)[eE]([+-]?\d+)$/.exec(text);
+  if (!match) return text;
+  const sign = match[1] ?? '';
+  const coeff = match[2] ?? '0';
+  const exp = Number(match[3]);
+  const [whole, frac = ''] = coeff.split('.');
+  const digits = `${whole}${frac}`;
+  const point = (whole ?? '').length + exp;
+  if (point <= 0) return `${sign}0.${'0'.repeat(-point)}${digits}`;
+  if (point >= digits.length) return `${sign}${digits}${'0'.repeat(point - digits.length)}`;
+  return `${sign}${digits.slice(0, point)}.${digits.slice(point)}`;
 }
 
 /** Accept `/data/...`, `data/...`, or a single endpoint id such as `ip-geolocation`. */
@@ -183,7 +258,12 @@ export function normaliseDataPath(path: string): string {
   if (typeof path !== 'string' || path.trim() === '') {
     throw configurationError('path must be a non-empty path under /data/.');
   }
-  const trimmed = path.trim();
+  let trimmed: string;
+  try {
+    trimmed = decodeURIComponent(path.trim());
+  } catch {
+    throw configurationError('path must be a relative path under /data/.');
+  }
   if (trimmed.includes('://') || trimmed.includes('..') || trimmed.includes('\\') || /[?#\s]/.test(trimmed)) {
     throw configurationError('path must be a relative path under /data/.');
   }

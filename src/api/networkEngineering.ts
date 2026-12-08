@@ -72,7 +72,11 @@ export interface NetworksByCidrOptions extends LanguageOption {
 
 /** Network Engineering package. Eight endpoints. */
 export class NetworkEngineeringApi {
-  constructor(private readonly http: HttpClient) {}
+  readonly #http: HttpClient;
+
+  constructor(http: HttpClient) {
+    this.#http = http;
+  }
 
   /** Extended ASN record, including peers and the service area. */
   async getAsnInfoFull(asn: string, localityLanguageOrOptions?: string | AsnFullOptions): Promise<AsnInfoFullResponse> {
@@ -81,7 +85,7 @@ export class NetworkEngineeringApi {
       ? localityLanguageOrOptions
       : options?.localityLanguage;
     return expectModel(
-      decodeAsnInfoFullResponse(await this.http.get('asn-info-full', {
+      decodeAsnInfoFullResponse(await this.#http.get('asn-info-full', {
         asn: requiredString('asn', asn),
         localityLanguage: languageParam(language),
         peersCap: integerParam('peersCap', options?.peersCap, { min: 1, max: PEERS_CAP_MAX }),
@@ -105,7 +109,7 @@ export class NetworkEngineeringApi {
   ): Promise<ReceivingFromResponse> {
     const page = resolveRequiredPage('networkEngineering.getReceivingFrom', batchSizeOrOptions, offset, localityLanguage);
     return expectModel(
-      decodeReceivingFromResponse(await this.http.get('asn-info-receiving-from', {
+      decodeReceivingFromResponse(await this.#http.get('asn-info-receiving-from', {
         asn: requiredString('asn', asn),
         batchSize: integerParam('batchSize', page.batchSize, { min: 1, max: RECEIVING_BATCH_MAX }),
         offset: integerParam('offset', page.offset, { min: 0 }),
@@ -130,7 +134,7 @@ export class NetworkEngineeringApi {
   ): Promise<TransitToResponse> {
     const page = resolveRequiredPage('networkEngineering.getTransitTo', batchSizeOrOptions, offset, localityLanguage);
     return expectModel(
-      decodeTransitToResponse(await this.http.get('asn-info-transit-to', {
+      decodeTransitToResponse(await this.#http.get('asn-info-transit-to', {
         asn: requiredString('asn', asn),
         batchSize: integerParam('batchSize', page.batchSize, { min: 1, max: TRANSIT_BATCH_MAX }),
         offset: integerParam('offset', page.offset, { min: 0 }),
@@ -147,7 +151,7 @@ export class NetworkEngineeringApi {
   async getAsnRankList(batchSizeOrOptions?: number | SortedPageOptions, offset?: number): Promise<AsnRankListResponse> {
     const page = resolveOptionalPage('networkEngineering.getAsnRankList', batchSizeOrOptions, offset);
     return expectModel(
-      decodeAsnRankListResponse(await this.http.get('asn-rank-list', {
+      decodeAsnRankListResponse(await this.#http.get('asn-rank-list', {
         batchSize: integerParam('batchSize', page.batchSize, { min: 1, max: RANK_BATCH_MAX }),
         offset: integerParam('offset', page.offset, { min: 0 }),
         sort: optionalString('sort', page.sort),
@@ -179,7 +183,7 @@ export class NetworkEngineeringApi {
       isv4 = options.ipv4;
     }
     return expectModel(
-      decodePrefixesListResponse(await this.http.get('prefixes-list', {
+      decodePrefixesListResponse(await this.#http.get('prefixes-list', {
         bogonsOnly: optionalBoolean('bogonsOnly', options.bogonsOnly),
         batchSize: integerParam('batchSize', options.batchSize, { min: 1, max: PREFIX_BATCH_MAX }),
         offset: integerParam('offset', options.offset, { min: 0 }),
@@ -196,7 +200,7 @@ export class NetworkEngineeringApi {
   /** IPv4 address-space statistics. No parameters. */
   async getAddressSpaceStatsIpv4(): Promise<AddressSpaceStatsIpv4Response> {
     return expectModel(
-      decodeAddressSpaceStatsIpv4Response(await this.http.get('address-space-stats-ipv4')),
+      decodeAddressSpaceStatsIpv4Response(await this.#http.get('address-space-stats-ipv4')),
       '/data/address-space-stats-ipv4',
     );
   }
@@ -208,7 +212,7 @@ export class NetworkEngineeringApi {
       ? localityLanguageOrOptions
       : options?.localityLanguage;
     return expectModel(
-      decodeNetworksByCidrResponse(await this.http.get('network-by-cidr', {
+      decodeNetworksByCidrResponse(await this.#http.get('network-by-cidr', {
         cidr: requiredString('cidr', cidr),
         depthLimit: integerParam('depthLimit', options?.depthLimit, { min: 1 }),
         localityLanguage: languageParam(language),
@@ -226,7 +230,7 @@ export class NetworkEngineeringApi {
   async getTorExitNodes(batchSizeOrOptions?: number | SortedPageOptions, offset?: number): Promise<TorExitNodesResponse> {
     const page = resolveOptionalPage('networkEngineering.getTorExitNodes', batchSizeOrOptions, offset);
     return expectModel(
-      decodeTorExitNodesResponse(await this.http.get('tor-exit-nodes-list', {
+      decodeTorExitNodesResponse(await this.#http.get('tor-exit-nodes-list', {
         batchSize: integerParam('batchSize', page.batchSize, { min: 1, max: TOR_BATCH_MAX }),
         offset: integerParam('offset', page.offset, { min: 0 }),
         sort: optionalString('sort', page.sort),

@@ -39,12 +39,16 @@ export interface TimezoneByIpOptions {
 
 /** IP Geolocation package. Twelve endpoints. */
 export class IpGeolocationApi {
-  constructor(private readonly http: HttpClient) {}
+  readonly #http: HttpClient;
+
+  constructor(http: HttpClient) {
+    this.#http = http;
+  }
 
   /** Geolocation for an IP address. Omit `ip` to use the caller's address. */
   async get(ip?: string, localityLanguageOrOptions?: string | LanguageOption): Promise<IpGeolocationResponse> {
     return expectModel(
-      decodeIpGeolocationResponse(await this.http.get('ip-geolocation', {
+      decodeIpGeolocationResponse(await this.#http.get('ip-geolocation', {
         ip: optionalIp(ip),
         localityLanguage: languageParam(localityLanguageOrOptions),
       })),
@@ -55,7 +59,7 @@ export class IpGeolocationApi {
   /** Geolocation including the confidence-area polygon. */
   async getWithConfidenceArea(ip?: string, localityLanguageOrOptions?: string | LanguageOption): Promise<IpGeolocationWithConfidenceAreaResponse> {
     return expectModel(
-      decodeIpGeolocationWithConfidenceAreaResponse(await this.http.get('ip-geolocation-with-confidence', {
+      decodeIpGeolocationWithConfidenceAreaResponse(await this.#http.get('ip-geolocation-with-confidence', {
         ip: optionalIp(ip),
         localityLanguage: languageParam(localityLanguageOrOptions),
       })),
@@ -66,7 +70,7 @@ export class IpGeolocationApi {
   /** Geolocation, confidence area and hazard report. */
   async getFull(ip?: string, localityLanguageOrOptions?: string | LanguageOption): Promise<IpGeolocationFullResponse> {
     return expectModel(
-      decodeIpGeolocationFullResponse(await this.http.get('ip-geolocation-full', {
+      decodeIpGeolocationFullResponse(await this.#http.get('ip-geolocation-full', {
         ip: optionalIp(ip),
         localityLanguage: languageParam(localityLanguageOrOptions),
       })),
@@ -77,7 +81,7 @@ export class IpGeolocationApi {
   /** Country for an IP address, including the top-level response fields. */
   async getCountryByIp(ip?: string, localityLanguageOrOptions?: string | LanguageOption): Promise<CountryByIpResponse> {
     return expectModel(
-      decodeCountryByIpResponse(await this.http.get('country-by-ip', {
+      decodeCountryByIpResponse(await this.#http.get('country-by-ip', {
         ip: optionalIp(ip),
         localityLanguage: languageParam(localityLanguageOrOptions),
       })),
@@ -88,7 +92,7 @@ export class IpGeolocationApi {
   /** Country information for an ISO code (`code` on the wire). */
   async getCountryInfo(code: string, localityLanguageOrOptions?: string | LanguageOption): Promise<CountryInfo> {
     return expectModel(
-      decodeCountryInfo(await this.http.get('country-info', {
+      decodeCountryInfo(await this.#http.get('country-info', {
         code: requiredString('code', code),
         localityLanguage: languageParam(localityLanguageOrOptions),
       })),
@@ -99,7 +103,7 @@ export class IpGeolocationApi {
   /** Hazard report for an IP address. Omit `ip` to use the caller's address. */
   async getHazardReport(ip?: string): Promise<HazardReport> {
     return expectModel(
-      decodeHazardReport(await this.http.get('hazard-report', { ip: optionalIp(ip) })),
+      decodeHazardReport(await this.#http.get('hazard-report', { ip: optionalIp(ip) })),
       '/data/hazard-report',
     );
   }
@@ -107,7 +111,7 @@ export class IpGeolocationApi {
   /** Risk assessment for sign-up and payment flows. */
   async getUserRisk(ip?: string): Promise<UserRisk> {
     return expectModel(
-      decodeUserRisk(await this.http.get('user-risk', { ip: optionalIp(ip) })),
+      decodeUserRisk(await this.#http.get('user-risk', { ip: optionalIp(ip) })),
       '/data/user-risk',
     );
   }
@@ -115,7 +119,7 @@ export class IpGeolocationApi {
   /** Short ASN record. `asn` is required. */
   async getAsnInfo(asn: string, localityLanguageOrOptions?: string | LanguageOption): Promise<AsnInfo> {
     return expectModel(
-      decodeAsnInfo(await this.http.get('asn-info', {
+      decodeAsnInfo(await this.#http.get('asn-info', {
         asn: requiredString('asn', asn),
         localityLanguage: languageParam(localityLanguageOrOptions),
       })),
@@ -126,7 +130,7 @@ export class IpGeolocationApi {
   /** Network registration for an IP address. Omit `ip` to use the caller's address. */
   async getNetworkByIp(ip?: string, localityLanguageOrOptions?: string | LanguageOption): Promise<NetworkByIpResponse> {
     return expectModel(
-      decodeNetworkByIpResponse(await this.http.get('network-by-ip', {
+      decodeNetworkByIpResponse(await this.#http.get('network-by-ip', {
         ip: optionalIp(ip),
         localityLanguage: languageParam(localityLanguageOrOptions),
       })),
@@ -138,7 +142,7 @@ export class IpGeolocationApi {
   async getTimezoneByIanaId(timeZoneId: string, utcOrOptions?: number | { utcReference?: number }): Promise<TimezoneResponse> {
     const utc = typeof utcOrOptions === 'number' ? utcOrOptions : utcOrOptions?.utcReference;
     return expectModel(
-      decodeTimezoneResponse(await this.http.get('timezone-info', {
+      decodeTimezoneResponse(await this.#http.get('timezone-info', {
         timeZoneId: requiredString('timeZoneId', timeZoneId),
         utcReference: integerParam('utcReference', utc),
       })),
@@ -161,7 +165,7 @@ export class IpGeolocationApi {
       utc = typeof utcOrOptions === 'number' ? utcOrOptions : utcOrOptions?.utcReference;
     }
     return expectModel(
-      decodeTimezoneResponse(await this.http.get('timezone-by-ip', {
+      decodeTimezoneResponse(await this.#http.get('timezone-by-ip', {
         ip: optionalIp(ip),
         utcReference: integerParam('utcReference', utc),
       })),
@@ -172,7 +176,7 @@ export class IpGeolocationApi {
   /** Parse a raw User-Agent string. */
   async parseUserAgent(userAgentRaw: string): Promise<UserAgentResponse> {
     return expectModel(
-      decodeUserAgentResponse(await this.http.get('user-agent-info', {
+      decodeUserAgentResponse(await this.#http.get('user-agent-info', {
         userAgentRaw: requiredString('userAgentRaw', userAgentRaw),
       })),
       '/data/user-agent-info',

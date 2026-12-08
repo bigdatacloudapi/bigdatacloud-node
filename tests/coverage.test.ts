@@ -19,6 +19,7 @@ function runCheck(extraDocs: string[] = []): { status: number | null; stdout: st
     '--docs', 'README.md',
     '--docs', 'samples',
     '--docs', 'tests',
+    '--docs', 'CHANGELOG.md',
   ];
   for (const doc of extraDocs) args.push('--docs', doc);
   const result = spawnSync('python3', args, { cwd: root, encoding: 'utf8' });

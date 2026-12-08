@@ -4,8 +4,11 @@ export interface LanguageOption {
   localityLanguage?: string;
 }
 
-export function languageParam(value?: string | LanguageOption): string | undefined {
+export function languageParam(value?: string | LanguageOption | null): string | undefined {
   if (value === undefined) return undefined;
+  if (value === null || (typeof value !== 'string' && (typeof value !== 'object' || Array.isArray(value)))) {
+    throw configurationError('localityLanguage must be a string or an options object.');
+  }
   const raw = typeof value === 'string' ? value : value.localityLanguage;
   if (raw === undefined || raw === null) return undefined;
   if (typeof raw !== 'string') {
@@ -72,7 +75,11 @@ export function assertCoordinates(latitude: number, longitude: number): void {
   }
 }
 
+const warnedMethods = new Set<string>();
+
 export function deprecatedPositional(method: string): void {
+  if (warnedMethods.has(method)) return;
+  warnedMethods.add(method);
   process.emitWarning(
     `${method}: positional paging arguments are deprecated. Pass an options object instead.`,
     'DeprecationWarning',

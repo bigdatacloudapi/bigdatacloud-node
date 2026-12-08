@@ -1,7 +1,4 @@
-/**
- * Example values for docs, samples and tests.
- * The example IP is pending owner approval. Change it in this file.
- */
+/** Example values for docs, samples and tests. */
 export const EXAMPLE_IP = '54.91.86.70';
 export const EXAMPLE_ASN = 'AS14618';
 export const EXAMPLE_LATITUDE = -34.93129;

@@ -14,7 +14,11 @@ export interface PhoneByIpOptions extends LanguageOption {
 
 /** Phone and email verification. Three endpoints. */
 export class VerificationApi {
-  constructor(private readonly http: HttpClient) {}
+  readonly #http: HttpClient;
+
+  constructor(http: HttpClient) {
+    this.#http = http;
+  }
 
   /**
    * Validate a phone number. `countryCode` is required (for example `us`).
@@ -26,7 +30,7 @@ export class VerificationApi {
     localityLanguageOrOptions?: string | LanguageOption,
   ): Promise<PhoneValidationResponse> {
     return expectModel(
-      decodePhoneValidationResponse(await this.http.get('phone-number-validate', {
+      decodePhoneValidationResponse(await this.#http.get('phone-number-validate', {
         number: requiredString('number', number),
         countryCode: requiredString('countryCode', countryCode),
         localityLanguage: languageParam(localityLanguageOrOptions),
@@ -43,7 +47,7 @@ export class VerificationApi {
     const ip = typeof ipOrOptions === 'string' ? ipOrOptions : ipOrOptions?.ip;
     const language = typeof ipOrOptions === 'object' ? ipOrOptions?.localityLanguage : undefined;
     return expectModel(
-      decodePhoneValidationResponse(await this.http.get('phone-number-validate-by-ip', {
+      decodePhoneValidationResponse(await this.#http.get('phone-number-validate-by-ip', {
         number: requiredString('number', number),
         ip: optionalIp(ip),
         localityLanguage: languageParam(language),
@@ -55,7 +59,7 @@ export class VerificationApi {
   /** Check syntax, mail-server and disposable status for an email address. */
   async verifyEmail(emailAddress: string): Promise<EmailVerificationResponse> {
     return expectModel(
-      decodeEmailVerificationResponse(await this.http.get('email-verify', {
+      decodeEmailVerificationResponse(await this.#http.get('email-verify', {
         emailAddress: requiredString('emailAddress', emailAddress),
       })),
       '/data/email-verify',
