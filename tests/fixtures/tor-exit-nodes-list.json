@@ -1,0 +1,33 @@
+{
+  "total": 1,
+  "offset": 1,
+  "batch": 1,
+  "nodes": [
+    {
+      "ip": "example",
+      "countryName": "example",
+      "countryCode": "example",
+      "carriers": [
+        {
+          "asn": "example",
+          "asnNumeric": 1,
+          "organisation": "example",
+          "name": "example",
+          "registry": "example",
+          "registeredCountry": "example",
+          "registeredCountryName": "example",
+          "registrationDate": "example",
+          "registrationLastChange": "example",
+          "totalIpv4Addresses": 1,
+          "totalIpv4Prefixes": 1,
+          "totalIpv4BogonPrefixes": 1,
+          "totalIpv6Prefixes": 1,
+          "totalIpv6BogonPrefixes": 1,
+          "rank": 1,
+          "rankText": "example"
+        }
+      ]
+    }
+  ],
+  "zzUnknownFutureField": "kept-by-passthrough"
+}

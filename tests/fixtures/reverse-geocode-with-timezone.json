@@ -1,0 +1,62 @@
+{
+  "latitude": 1.5,
+  "longitude": 1.5,
+  "localityLanguageRequested": "example",
+  "continent": "example",
+  "continentCode": "example",
+  "countryName": "example",
+  "countryCode": "example",
+  "principalSubdivision": "example",
+  "principalSubdivisionCode": "example",
+  "city": "example",
+  "locality": "example",
+  "postcode": "example",
+  "plusCode": "example",
+  "fips": {
+    "state": "example",
+    "county": "example",
+    "countySubdivision": "example",
+    "place": "example"
+  },
+  "csdCode": "example",
+  "localityInfo": {
+    "administrative": [
+      {
+        "name": "example",
+        "description": "example",
+        "isoName": "example",
+        "order": 1,
+        "adminLevel": 1,
+        "isoCode": "example",
+        "wikidataId": "example",
+        "geonameId": 1,
+        "chinaAdminCode": "example"
+      }
+    ],
+    "informative": [
+      {
+        "name": "example",
+        "description": "example",
+        "isoName": "example",
+        "order": 1,
+        "adminLevel": 1,
+        "isoCode": "example",
+        "wikidataId": "example",
+        "geonameId": 1,
+        "chinaAdminCode": "example"
+      }
+    ]
+  },
+  "timeZone": {
+    "ianaTimeId": "example",
+    "displayName": "example",
+    "effectiveTimeZoneFull": "example",
+    "effectiveTimeZoneShort": "example",
+    "utcOffsetSeconds": 1,
+    "utcOffset": "example",
+    "isDaylightSavingTime": false,
+    "localTime": "example",
+    "utcTime": "example"
+  },
+  "zzUnknownFutureField": "kept-by-passthrough"
+}

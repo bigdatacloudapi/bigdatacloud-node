@@ -1,0 +1,47 @@
+{
+  "isValid": false,
+  "e164Format": "example",
+  "internationalFormat": "example",
+  "nationalFormat": "example",
+  "location": "example",
+  "lineType": "example",
+  "country": {
+    "isoAlpha2": "example",
+    "isoAlpha3": "example",
+    "m49Code": 1,
+    "name": "example",
+    "isoName": "example",
+    "isoNameFull": "example",
+    "isoAdminLanguages": [
+      {
+        "isoAlpha3": "example",
+        "isoAlpha2": "example",
+        "isoName": "example",
+        "nativeName": "example"
+      }
+    ],
+    "unRegion": "example",
+    "currency": {
+      "numericCode": 1,
+      "code": "example",
+      "name": "example",
+      "minorUnits": 1
+    },
+    "wbRegion": {
+      "id": "example",
+      "iso2Code": "example",
+      "value": "example"
+    },
+    "wbIncomeLevel": {
+      "id": "example",
+      "iso2Code": "example",
+      "value": "example"
+    },
+    "callingCode": "example",
+    "countryFlagEmoji": "example",
+    "wikidataId": "example",
+    "geonameId": 1,
+    "isIndependent": false
+  },
+  "zzUnknownFutureField": "kept-by-passthrough"
+}

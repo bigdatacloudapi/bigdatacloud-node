@@ -1,0 +1,9 @@
+{
+  "inputData": "example",
+  "isValid": false,
+  "isSyntaxValid": false,
+  "isMailServerDefined": false,
+  "isKnownSpammerDomain": false,
+  "isDisposable": false,
+  "zzUnknownFutureField": "kept-by-passthrough"
+}

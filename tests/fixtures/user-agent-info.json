@@ -1,0 +1,13 @@
+{
+  "device": "example",
+  "os": "example",
+  "userAgent": "example",
+  "family": "example",
+  "versionMajor": "example",
+  "versionMinor": "example",
+  "versionPatch": "example",
+  "isSpider": false,
+  "isMobile": false,
+  "userAgentDisplay": "example",
+  "zzUnknownFutureField": "kept-by-passthrough"
+}

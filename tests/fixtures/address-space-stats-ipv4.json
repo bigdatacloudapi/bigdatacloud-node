@@ -1,0 +1,25 @@
+{
+  "totalAddresses": 1,
+  "totalAnnounced": 1,
+  "totalBogon": 1,
+  "distribution": [
+    {
+      "name": "example",
+      "totalAddresses": 1,
+      "totalAnnounced": 1,
+      "totalBogon": 1,
+      "rirs": [
+        {
+          "name": "example",
+          "totalAddresses": 1,
+          "totalAnnounced": 1,
+          "totalBogon": 1
+        }
+      ]
+    }
+  ],
+  "updated": "example",
+  "bgpDataTimeStamp": "example",
+  "registryDataTimeStamp": "example",
+  "zzUnknownFutureField": "kept-by-passthrough"
+}
