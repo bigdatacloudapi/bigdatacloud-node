@@ -1,46 +1,58 @@
-import { HttpClient } from './httpClient.js';
 import { IpGeolocationApi } from './api/ipGeolocation.js';
+import { NetworkEngineeringApi } from './api/networkEngineering.js';
 import { ReverseGeocodingApi } from './api/reverseGeocoding.js';
 import { VerificationApi } from './api/verification.js';
-import { NetworkEngineeringApi } from './api/networkEngineering.js';
+import { BigDataCloudError } from './error.js';
+import { HttpClient, type QueryParams, type TransportOptions } from './httpClient.js';
+
+export type ClientOptions = TransportOptions;
 
 /**
- * Official Node.js/TypeScript client for BigDataCloud APIs.
+ * Official Node.js client for the BigDataCloud keyed APIs.
+ *
+ * The key is read from the constructor or from `BIGDATACLOUD_API_KEY`,
+ * and is sent only in the `x-bdc-key` header.
  *
  * @example
- * ```ts
- * // Reads BIGDATACLOUD_API_KEY from environment
  * const client = BigDataCloudClient.fromEnvironment();
- *
- * const geo = await client.ipGeolocation.get('1.1.1.1');
- * console.log(`${geo.location.city}, ${geo.country.name}`);
- * ```
+ * const geo = await client.ipGeolocation.get();
+ * console.log(geo.country?.name, geo.location?.city);
  */
 export class BigDataCloudClient {
   readonly ipGeolocation: IpGeolocationApi;
-  readonly reverseGeocoding: ReverseGeocodingApi;
-  readonly verification: VerificationApi;
   readonly networkEngineering: NetworkEngineeringApi;
+  readonly verification: VerificationApi;
+  readonly reverseGeocoding: ReverseGeocodingApi;
+  private readonly http: HttpClient;
 
-  constructor(apiKey: string) {
-    if (!apiKey?.trim()) throw new Error('BigDataCloud API key must not be empty.');
-    const http = new HttpClient(apiKey);
-    this.ipGeolocation = new IpGeolocationApi(http);
-    this.reverseGeocoding = new ReverseGeocodingApi(http);
-    this.verification = new VerificationApi(http);
-    this.networkEngineering = new NetworkEngineeringApi(http);
+  constructor(apiKey: string, options: ClientOptions = {}) {
+    this.http = new HttpClient(apiKey, options);
+    this.ipGeolocation = new IpGeolocationApi(this.http);
+    this.networkEngineering = new NetworkEngineeringApi(this.http);
+    this.verification = new VerificationApi(this.http);
+    this.reverseGeocoding = new ReverseGeocodingApi(this.http);
   }
 
   /**
-   * Creates a client reading the API key from the `BIGDATACLOUD_API_KEY` environment variable.
-   * @throws {Error} if the environment variable is not set.
+   * Create a client from the `BIGDATACLOUD_API_KEY` environment variable.
+   * Throws a Configuration error before any request when the variable is missing.
    */
-  static fromEnvironment(): BigDataCloudClient {
+  static fromEnvironment(options: ClientOptions = {}): BigDataCloudClient {
     const key = process.env.BIGDATACLOUD_API_KEY;
-    if (!key?.trim()) throw new Error(
-      'BIGDATACLOUD_API_KEY environment variable is not set. ' +
-      'Set it with: export BIGDATACLOUD_API_KEY=your-key-here'
-    );
-    return new BigDataCloudClient(key);
+    if (!key?.trim()) {
+      throw new BigDataCloudError({
+        kind: 'Configuration',
+        message: 'BIGDATACLOUD_API_KEY is not set. Set it in the environment before creating the client.',
+      });
+    }
+    return new BigDataCloudClient(key, options);
+  }
+
+  /**
+   * Low-level GET for a path under `/data/` that this SDK does not model yet.
+   * Returns the parsed JSON, including fields this package does not know.
+   */
+  request(path: string, params: QueryParams = {}): Promise<unknown> {
+    return this.http.get(path, params);
   }
 }

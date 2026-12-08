@@ -1,79 +1,181 @@
+import { expectModel } from '../decode.js';
 import type { HttpClient } from '../httpClient.js';
-import type { CountryInfo, HazardReport, UserRisk, TimezoneResponse } from '../models/common.js';
-import type {
-  IpGeolocationResponse, IpGeolocationWithConfidenceAreaResponse,
-  IpGeolocationFullResponse, CountryByIpResponse, UserAgentResponse,
-} from '../models/ipGeolocation.js';
-import type { AsnInfoResponse, NetworkByIpResponse } from '../models/network.js';
+import {
+  decodeAsnInfo,
+  decodeCountryByIpResponse,
+  decodeCountryInfo,
+  decodeHazardReport,
+  decodeIpGeolocationFullResponse,
+  decodeIpGeolocationResponse,
+  decodeIpGeolocationWithConfidenceAreaResponse,
+  decodeNetworkByIpResponse,
+  decodeTimezoneResponse,
+  decodeUserAgentResponse,
+  decodeUserRisk,
+  type AsnInfo,
+  type CountryByIpResponse,
+  type CountryInfo,
+  type HazardReport,
+  type IpGeolocationFullResponse,
+  type IpGeolocationResponse,
+  type IpGeolocationWithConfidenceAreaResponse,
+  type NetworkByIpResponse,
+  type TimezoneResponse,
+  type UserAgentResponse,
+  type UserRisk,
+} from '../models/generated.js';
+import {
+  integerParam,
+  languageParam,
+  optionalIp,
+  requiredString,
+  type LanguageOption,
+} from '../options.js';
 
-/** IP Geolocation package — 13 endpoints. */
+export interface TimezoneByIpOptions {
+  ip?: string;
+  utcReference?: number;
+}
+
+/** IP Geolocation package. Twelve endpoints. */
 export class IpGeolocationApi {
   constructor(private readonly http: HttpClient) {}
 
-  /** Returns geolocation data for an IP address. Omit ip to use the caller's IP. */
-  get(ip?: string, localityLanguage = 'en'): Promise<IpGeolocationResponse> {
-    return this.http.get('ip-geolocation', { ip, localityLanguage });
+  /** Geolocation for an IP address. Omit `ip` to use the caller's address. */
+  async get(ip?: string, localityLanguageOrOptions?: string | LanguageOption): Promise<IpGeolocationResponse> {
+    return expectModel(
+      decodeIpGeolocationResponse(await this.http.get('ip-geolocation', {
+        ip: optionalIp(ip),
+        localityLanguage: languageParam(localityLanguageOrOptions),
+      })),
+      '/data/ip-geolocation',
+    );
   }
 
-  /** Returns geolocation including confidence area polygon(s). */
-  getWithConfidenceArea(ip?: string, localityLanguage = 'en'): Promise<IpGeolocationWithConfidenceAreaResponse> {
-    return this.http.get('ip-geolocation-with-confidence', { ip, localityLanguage });
+  /** Geolocation including the confidence-area polygon. */
+  async getWithConfidenceArea(ip?: string, localityLanguageOrOptions?: string | LanguageOption): Promise<IpGeolocationWithConfidenceAreaResponse> {
+    return expectModel(
+      decodeIpGeolocationWithConfidenceAreaResponse(await this.http.get('ip-geolocation-with-confidence', {
+        ip: optionalIp(ip),
+        localityLanguage: languageParam(localityLanguageOrOptions),
+      })),
+      '/data/ip-geolocation-with-confidence',
+    );
   }
 
-  /** Returns full geolocation including confidence area and hazard report. */
-  getFull(ip?: string, localityLanguage = 'en'): Promise<IpGeolocationFullResponse> {
-    return this.http.get('ip-geolocation-full', { ip, localityLanguage });
+  /** Geolocation, confidence area and hazard report. */
+  async getFull(ip?: string, localityLanguageOrOptions?: string | LanguageOption): Promise<IpGeolocationFullResponse> {
+    return expectModel(
+      decodeIpGeolocationFullResponse(await this.http.get('ip-geolocation-full', {
+        ip: optionalIp(ip),
+        localityLanguage: languageParam(localityLanguageOrOptions),
+      })),
+      '/data/ip-geolocation-full',
+    );
   }
 
-  /** Returns country information for an IP address. */
-  async getCountryByIp(ip?: string, localityLanguage = 'en'): Promise<CountryInfo> {
-    const r = await this.http.get<CountryByIpResponse>('country-by-ip', { ip, localityLanguage });
-    return r.country;
+  /** Country for an IP address, including the top-level response fields. */
+  async getCountryByIp(ip?: string, localityLanguageOrOptions?: string | LanguageOption): Promise<CountryByIpResponse> {
+    return expectModel(
+      decodeCountryByIpResponse(await this.http.get('country-by-ip', {
+        ip: optionalIp(ip),
+        localityLanguage: languageParam(localityLanguageOrOptions),
+      })),
+      '/data/country-by-ip',
+    );
   }
 
-  /** Returns detailed information about a country by ISO code. */
-  getCountryInfo(countryCode: string, localityLanguage = 'en'): Promise<CountryInfo> {
-    return this.http.get('country-info', { code: countryCode, localityLanguage });
+  /** Country information for an ISO code (`code` on the wire). */
+  async getCountryInfo(code: string, localityLanguageOrOptions?: string | LanguageOption): Promise<CountryInfo> {
+    return expectModel(
+      decodeCountryInfo(await this.http.get('country-info', {
+        code: requiredString('code', code),
+        localityLanguage: languageParam(localityLanguageOrOptions),
+      })),
+      '/data/country-info',
+    );
   }
 
-  /** Returns a list of all countries with full details. */
-  getAllCountries(localityLanguage = 'en'): Promise<CountryInfo[]> {
-    return this.http.get('countries', { localityLanguage });
+  /** Hazard report for an IP address. Omit `ip` to use the caller's address. */
+  async getHazardReport(ip?: string): Promise<HazardReport> {
+    return expectModel(
+      decodeHazardReport(await this.http.get('hazard-report', { ip: optionalIp(ip) })),
+      '/data/hazard-report',
+    );
   }
 
-  /** Returns a detailed hazard and threat report for an IP address. */
-  getHazardReport(ip?: string): Promise<HazardReport> {
-    return this.http.get('hazard-report', { ip });
+  /** Risk assessment for sign-up and payment flows. */
+  async getUserRisk(ip?: string): Promise<UserRisk> {
+    return expectModel(
+      decodeUserRisk(await this.http.get('user-risk', { ip: optionalIp(ip) })),
+      '/data/user-risk',
+    );
   }
 
-  /** Returns a risk assessment suitable for e-commerce and sign-up flows. */
-  getUserRisk(ip?: string): Promise<UserRisk> {
-    return this.http.get('user-risk', { ip });
+  /** Short ASN record. `asn` is required. */
+  async getAsnInfo(asn: string, localityLanguageOrOptions?: string | LanguageOption): Promise<AsnInfo> {
+    return expectModel(
+      decodeAsnInfo(await this.http.get('asn-info', {
+        asn: requiredString('asn', asn),
+        localityLanguage: languageParam(localityLanguageOrOptions),
+      })),
+      '/data/asn-info',
+    );
   }
 
-  /** Returns short ASN information (no peers/transit lists). */
-  getAsnInfo(asn: string, localityLanguage = 'en'): Promise<AsnInfoResponse> {
-    return this.http.get('asn-info', { asn, localityLanguage });
+  /** Network registration for an IP address. Omit `ip` to use the caller's address. */
+  async getNetworkByIp(ip?: string, localityLanguageOrOptions?: string | LanguageOption): Promise<NetworkByIpResponse> {
+    return expectModel(
+      decodeNetworkByIpResponse(await this.http.get('network-by-ip', {
+        ip: optionalIp(ip),
+        localityLanguage: languageParam(localityLanguageOrOptions),
+      })),
+      '/data/network-by-ip',
+    );
   }
 
-  /** Returns detailed network information for an IP address. */
-  getNetworkByIp(ip: string, localityLanguage = 'en'): Promise<NetworkByIpResponse> {
-    return this.http.get('network-by-ip', { ip, localityLanguage });
+  /** Time zone for an IANA id such as `Australia/Sydney`. */
+  async getTimezoneByIanaId(timeZoneId: string, utcOrOptions?: number | { utcReference?: number }): Promise<TimezoneResponse> {
+    const utc = typeof utcOrOptions === 'number' ? utcOrOptions : utcOrOptions?.utcReference;
+    return expectModel(
+      decodeTimezoneResponse(await this.http.get('timezone-info', {
+        timeZoneId: requiredString('timeZoneId', timeZoneId),
+        utcReference: integerParam('utcReference', utc),
+      })),
+      '/data/timezone-info',
+    );
   }
 
-  /** Returns timezone information for an IANA timezone ID (e.g. 'Australia/Sydney'). */
-  getTimezoneByIanaId(ianaTimeZoneId: string): Promise<TimezoneResponse> {
-    return this.http.get('timezone-info', { timeZoneId: ianaTimeZoneId });
+  /**
+   * Time zone for an IP address.
+   * Pass a string IP, or `{ ip, utcReference }`.
+   */
+  async getTimezoneByIp(ipOrOptions?: string | TimezoneByIpOptions, utcOrOptions?: number | { utcReference?: number }): Promise<TimezoneResponse> {
+    let ip: string | undefined;
+    let utc: number | undefined;
+    if (typeof ipOrOptions === 'object' && ipOrOptions !== null) {
+      ip = ipOrOptions.ip;
+      utc = ipOrOptions.utcReference;
+    } else {
+      ip = ipOrOptions;
+      utc = typeof utcOrOptions === 'number' ? utcOrOptions : utcOrOptions?.utcReference;
+    }
+    return expectModel(
+      decodeTimezoneResponse(await this.http.get('timezone-by-ip', {
+        ip: optionalIp(ip),
+        utcReference: integerParam('utcReference', utc),
+      })),
+      '/data/timezone-by-ip',
+    );
   }
 
-  /** Returns timezone information for an IP address. */
-  getTimezoneByIp(ip?: string): Promise<TimezoneResponse> {
-    return this.http.get('timezone-by-ip', { ip });
-  }
-
-  /** Parses a User-Agent string into device, OS and browser info. */
-  parseUserAgent(userAgentString: string): Promise<UserAgentResponse> {
-    if (!userAgentString.trim()) throw new Error('userAgentString must not be empty.');
-    return this.http.get('user-agent-info', { userAgentRaw: userAgentString });
+  /** Parse a raw User-Agent string. */
+  async parseUserAgent(userAgentRaw: string): Promise<UserAgentResponse> {
+    return expectModel(
+      decodeUserAgentResponse(await this.http.get('user-agent-info', {
+        userAgentRaw: requiredString('userAgentRaw', userAgentRaw),
+      })),
+      '/data/user-agent-info',
+    );
   }
 }

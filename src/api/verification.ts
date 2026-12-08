@@ -1,39 +1,64 @@
+import { expectModel } from '../decode.js';
 import type { HttpClient } from '../httpClient.js';
-import type { PhoneValidationResponse, EmailVerificationResponse } from '../models/verification.js';
+import {
+  decodeEmailVerificationResponse,
+  decodePhoneValidationResponse,
+  type EmailVerificationResponse,
+  type PhoneValidationResponse,
+} from '../models/generated.js';
+import { languageParam, optionalIp, requiredString, type LanguageOption } from '../options.js';
 
-/** Phone & Email Verification package — 3 endpoints. */
+export interface PhoneByIpOptions extends LanguageOption {
+  ip?: string;
+}
+
+/** Phone and email verification. Three endpoints. */
 export class VerificationApi {
   constructor(private readonly http: HttpClient) {}
 
   /**
-   * Validates a phone number. `countryCode` (e.g. 'AU') is required.
-   * If you know the caller's IP but not their country, use `validatePhoneByIp` instead.
+   * Validate a phone number. `countryCode` is required (for example `us`).
+   * A string third argument is `localityLanguage`.
    */
-  validatePhone(phoneNumber: string, countryCode: string): Promise<PhoneValidationResponse> {
-    if (!phoneNumber.trim()) throw new Error('phoneNumber must not be empty.');
-    if (!countryCode.trim()) throw new Error(
-      'countryCode is required for validatePhone (e.g. "AU"). ' +
-      "If you know the caller's IP, use validatePhoneByIp instead."
+  async validatePhone(
+    number: string,
+    countryCode: string,
+    localityLanguageOrOptions?: string | LanguageOption,
+  ): Promise<PhoneValidationResponse> {
+    return expectModel(
+      decodePhoneValidationResponse(await this.http.get('phone-number-validate', {
+        number: requiredString('number', number),
+        countryCode: requiredString('countryCode', countryCode),
+        localityLanguage: languageParam(localityLanguageOrOptions),
+      })),
+      '/data/phone-number-validate',
     );
-    return this.http.get('phone-number-validate', { number: phoneNumber, countryCode });
   }
 
   /**
-   * Validates a phone number using the caller's IP for country detection.
-   * `ip` must be the end user's IP address — never the server's.
+   * Validate a phone number, using an IP address for the country when you pass one.
+   * Omit `ip` to use the caller's address. A string second argument is the IP.
    */
-  validatePhoneByIp(phoneNumber: string, ip: string): Promise<PhoneValidationResponse> {
-    if (!phoneNumber.trim()) throw new Error('phoneNumber must not be empty.');
-    if (!ip.trim()) throw new Error(
-      "ip is required for validatePhoneByIp — pass the end user's IP. " +
-      'If you know the country, use validatePhone instead.'
+  async validatePhoneByIp(number: string, ipOrOptions?: string | PhoneByIpOptions): Promise<PhoneValidationResponse> {
+    const ip = typeof ipOrOptions === 'string' ? ipOrOptions : ipOrOptions?.ip;
+    const language = typeof ipOrOptions === 'object' ? ipOrOptions?.localityLanguage : undefined;
+    return expectModel(
+      decodePhoneValidationResponse(await this.http.get('phone-number-validate-by-ip', {
+        number: requiredString('number', number),
+        ip: optionalIp(ip),
+        localityLanguage: languageParam(language),
+      })),
+      '/data/phone-number-validate-by-ip',
     );
-    return this.http.get('phone-number-validate-by-ip', { number: phoneNumber, ip });
   }
 
-  /** Verifies an email address — checks syntax, mail server, and disposable status. */
-  verifyEmail(emailAddress: string): Promise<EmailVerificationResponse> {
-    if (!emailAddress.trim()) throw new Error('emailAddress must not be empty.');
-    return this.http.get('email-verify', { emailAddress });
+  /** Check syntax, mail-server and disposable status for an email address. */
+  async verifyEmail(emailAddress: string): Promise<EmailVerificationResponse> {
+    return expectModel(
+      decodeEmailVerificationResponse(await this.http.get('email-verify', {
+        emailAddress: requiredString('emailAddress', emailAddress),
+      })),
+      '/data/email-verify',
+    );
   }
 }

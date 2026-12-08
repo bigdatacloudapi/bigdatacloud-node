@@ -1,23 +1,68 @@
+import { expectModel } from '../decode.js';
 import type { HttpClient } from '../httpClient.js';
-import type { TimezoneResponse } from '../models/common.js';
-import type { ReverseGeocodeResponse, ReverseGeocodeWithTimezoneResponse } from '../models/reverseGeocoding.js';
+import {
+  decodeReverseGeocodeResponse,
+  decodeReverseGeocodeWithTimezoneResponse,
+  decodeTimezoneResponse,
+  type ReverseGeocodeResponse,
+  type ReverseGeocodeWithTimezoneResponse,
+  type TimezoneResponse,
+} from '../models/generated.js';
+import { assertCoordinates, integerParam, languageParam, type LanguageOption } from '../options.js';
 
-/** Reverse Geocoding package — 3 endpoints. */
+/** Reverse geocoding package. Three endpoints. */
 export class ReverseGeocodingApi {
   constructor(private readonly http: HttpClient) {}
 
-  /** Converts GPS coordinates to city, locality, subdivision, and country. */
-  reverseGeocode(latitude: number, longitude: number, localityLanguage = 'en'): Promise<ReverseGeocodeResponse> {
-    return this.http.get('reverse-geocode', { latitude, longitude, localityLanguage });
+  /** City, locality, subdivision and country for a coordinate pair. */
+  async reverseGeocode(
+    latitude: number,
+    longitude: number,
+    localityLanguageOrOptions?: string | LanguageOption,
+  ): Promise<ReverseGeocodeResponse> {
+    assertCoordinates(latitude, longitude);
+    return expectModel(
+      decodeReverseGeocodeResponse(await this.http.get('reverse-geocode', {
+        latitude,
+        longitude,
+        localityLanguage: languageParam(localityLanguageOrOptions),
+      })),
+      '/data/reverse-geocode',
+    );
   }
 
-  /** Converts GPS coordinates to locality and timezone in a single call. */
-  reverseGeocodeWithTimezone(latitude: number, longitude: number, localityLanguage = 'en'): Promise<ReverseGeocodeWithTimezoneResponse> {
-    return this.http.get('reverse-geocode-with-timezone', { latitude, longitude, localityLanguage });
+  /** Locality and time zone for a coordinate pair. */
+  async reverseGeocodeWithTimezone(
+    latitude: number,
+    longitude: number,
+    localityLanguageOrOptions?: string | LanguageOption,
+  ): Promise<ReverseGeocodeWithTimezoneResponse> {
+    assertCoordinates(latitude, longitude);
+    return expectModel(
+      decodeReverseGeocodeWithTimezoneResponse(await this.http.get('reverse-geocode-with-timezone', {
+        latitude,
+        longitude,
+        localityLanguage: languageParam(localityLanguageOrOptions),
+      })),
+      '/data/reverse-geocode-with-timezone',
+    );
   }
 
-  /** Returns timezone information for GPS coordinates. */
-  getTimezoneByLocation(latitude: number, longitude: number): Promise<TimezoneResponse> {
-    return this.http.get('timezone-by-location', { latitude, longitude });
+  /** Time zone for a coordinate pair. A numeric third argument is `utcReference`. */
+  async getTimezoneByLocation(
+    latitude: number,
+    longitude: number,
+    utcOrOptions?: number | { utcReference?: number },
+  ): Promise<TimezoneResponse> {
+    assertCoordinates(latitude, longitude);
+    const utc = typeof utcOrOptions === 'number' ? utcOrOptions : utcOrOptions?.utcReference;
+    return expectModel(
+      decodeTimezoneResponse(await this.http.get('timezone-by-location', {
+        latitude,
+        longitude,
+        utcReference: integerParam('utcReference', utc),
+      })),
+      '/data/timezone-by-location',
+    );
   }
 }
