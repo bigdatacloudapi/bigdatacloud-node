@@ -114,8 +114,13 @@ SCALAR = {
     'number': 'number',
 }
 
+# IPv6 address counts do not fit in a JavaScript number. Keep them as bigint.
+EXACT_INTEGERS = {'totalAddresses', 'totalAnnounced', 'size'}
 
-def ts_scalar(field_type):
+
+def ts_scalar(name, field_type):
+    if name in EXACT_INTEGERS and field_type in ('integer', 'number'):
+        return 'bigint'
     if field_type not in SCALAR:
         raise SystemExit(f'unknown scalar type {field_type}')
     return SCALAR[field_type]
@@ -126,6 +131,7 @@ def decoder_for(ts_type):
         'string': 'asString',
         'boolean': 'asBoolean',
         'number': 'asNumber',
+        'bigint': 'asBigInt',
     }[ts_type]
 
 
@@ -150,7 +156,7 @@ class Generator:
             elif f['type'] == 'array' or str(f['type']).startswith('array'):
                 entry['opaque_array'] = True
             else:
-                entry['scalar'] = ts_scalar(f['type'])
+                entry['scalar'] = ts_scalar(f['name'], f['type'])
             processed.append(entry)
         fp = tuple(
             (e['name'], e['type'], e.get('child'), e.get('opaque_array', False))
@@ -181,6 +187,10 @@ def emit_interface(name, fields):
                 '   * Nullable boolean. The live API returns this field.\n'
                 '   * A missing value stays null and must not be read as false.\n'
                 '   */\n'
+            )
+        elif f.get('scalar') == 'bigint':
+            doc = (
+                '  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */\n'
             )
         if f.get('child') and f.get('array'):
             ts = f"{f['child']}[] | null"
@@ -229,6 +239,7 @@ HEADER = '''/**
  *
  * Every documented field is nullable. Missing booleans stay null, never false.
  * Missing numbers stay null, never 0. Unknown fields are kept on `extra` and `raw`.
+ * `totalAddresses`, `totalAnnounced` and `size` are `bigint` so a 128-bit count stays exact.
  */
 
 export interface JsonModel {
@@ -253,6 +264,19 @@ function asBoolean(value: unknown): boolean | null {
 
 function asNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function asBigInt(value: unknown): bigint | null {
+  if (typeof value === 'bigint') return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
+  if (typeof value === 'string' && /^-?(?:0|[1-9]\\d*)$/.test(value)) {
+    try {
+      return BigInt(value);
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 function extraFields(value: Record<string, unknown>, known: readonly string[]): Record<string, unknown> {

@@ -6,6 +6,7 @@ import {
   classifyHttpStatus,
   configurationError,
 } from './error.js';
+import { parseJson } from './json.js';
 import { USER_AGENT } from './version.js';
 
 const DEFAULT_BASE_URL = 'https://api-bdc.net';
@@ -19,7 +20,10 @@ export type QueryParams = Record<string, QueryValue>;
 export type FetchLike = (input: string | URL, init?: RequestInit) => Promise<Response>;
 
 export interface TransportOptions {
-  /** API origin. Default `https://api-bdc.net`. */
+  /**
+   * API origin. Default `https://api-bdc.net`.
+   * A path is kept: `https://example.com/prefix` calls `https://example.com/prefix/data/...`.
+   */
   baseUrl?: string;
   /** Request timeout in milliseconds. Default 30000. */
   timeout?: number;
@@ -38,7 +42,7 @@ export interface TransportOptions {
  */
 export class HttpClient {
   private readonly apiKey: string;
-  private readonly baseUrl: string;
+  private readonly baseUrl: URL;
   private readonly timeout: number;
   private readonly maxRetries: number;
   private readonly retryBaseDelayMs: number;
@@ -50,7 +54,7 @@ export class HttpClient {
       throw configurationError('BigDataCloud API key must not be empty.');
     }
     this.apiKey = apiKey.trim();
-    this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '');
+    this.baseUrl = parseBaseUrl(options.baseUrl ?? DEFAULT_BASE_URL);
     this.timeout = options.timeout ?? DEFAULT_TIMEOUT_MS;
     this.maxRetries = options.maxRetries ?? DEFAULT_MAX_RETRIES;
     this.retryBaseDelayMs = options.retryBaseDelayMs ?? DEFAULT_RETRY_BASE_MS;
@@ -87,7 +91,7 @@ export class HttpClient {
 
         if (response.ok) {
           try {
-            return await response.json();
+            return parseJson(await response.text());
           } catch (cause) {
             throw new BigDataCloudError({
               kind: 'Server',
@@ -138,7 +142,9 @@ export class HttpClient {
   }
 
   private buildUrl(path: string, params: QueryParams): URL {
-    const url = new URL(path, `${this.baseUrl}/`);
+    const base = new URL(this.baseUrl.href);
+    if (!base.pathname.endsWith('/')) base.pathname += '/';
+    const url = new URL(path.replace(/^\/+/, ''), base);
     for (const [name, value] of Object.entries(params)) {
       if (value === undefined || value === null || value === '') continue;
       if (name === 'key') {
@@ -154,6 +160,22 @@ export class HttpClient {
     const jitter = 0.5 + Math.random() * 0.5;
     return Math.min(10_000, Math.round(base * jitter));
   }
+}
+
+function parseBaseUrl(value: string): URL {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw configurationError('baseUrl must be an absolute URL.');
+  }
+  if (url.username || url.password) {
+    throw configurationError('baseUrl must not include credentials.');
+  }
+  if (url.search || url.hash) {
+    throw configurationError('baseUrl must not include a query string or fragment.');
+  }
+  return url;
 }
 
 /** Accept `/data/...`, `data/...`, or a single endpoint id such as `ip-geolocation`. */

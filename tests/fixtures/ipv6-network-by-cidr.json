@@ -1,0 +1,29 @@
+{
+  "cidr": "2001:db8::/32",
+  "networks": [
+    {
+      "cidr": "2001:db8::/33",
+      "type": "range",
+      "deepCount": 426,
+      "totalAnnounced": 39614081257132168796771975168,
+      "size": 39614081257132168796771975168,
+      "bogonsCount": 0
+    },
+    {
+      "cidr": "2001:db8:8000::/33",
+      "type": "network",
+      "registry": "ARIN",
+      "registryStatus": "assigned",
+      "registeredCountry": "US",
+      "registeredCountryName": "United States of America",
+      "organisation": "Example Networks",
+      "isReachableGlobally": true,
+      "isBogon": false,
+      "bgpPrefix": "2001:db8:8000::/33",
+      "bgpPrefixNetworkAddress": "2001:db8:8000::",
+      "bgpPrefixLastAddress": "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff",
+      "totalAddresses": 39614081257132168796771975168,
+      "totalSubnets": 1
+    }
+  ]
+}

@@ -1,10 +1,7 @@
 {
   "manifestVersion": "1.0.0",
-  "generatedAt": "2026-12-09T07:50:18+10:30",
-  "sourceOfTruth": "Live public docs at https://www.bigdatacloud.com/docs (captured 9 Dec 2026, Adelaide). Docs decide what is public. Server code (read-only clone of the bdc repo as of 15 Nov 2026) was used only to confirm param names, required-ness, defaults and limits.",
   "rules": [
-    "Public API only: an endpoint is in scope only if it is in restEndpoints below.",
-    "Never add /data/countries, address-space-stats-ipv6, ip-geolocation-per-country, where-am-i, track-open, test, submit-location, health-check: they exist in server code but are not public.",
+    "Public API only: an endpoint is in scope only if it is listed in restEndpoints below.",
     "Never send the key in the query string; send header x-bdc-key."
   ],
   "api": {
@@ -18,8 +15,7 @@
       "bodyShape": {
         "status": 403,
         "description": "string"
-      },
-      "note": "Docs: 403 = \"Access denied, or your quota limit has exceeded\". The description text distinguishes missing/invalid key from quota exceeded; match on the description text defensively, never rely on the exact wording."
+      }
     },
     "sdkOrdinaryStatuses": {
       "200": "OK",
@@ -31,18 +27,10 @@
     }
   },
   "exampleValues": {
-    "status": "PENDING POL APPROVAL",
     "ip": "54.91.86.70",
-    "ipRationale": "AWS EC2 unicast address already used on the public Authentication docs page; announced by a single origin ASN (AS14618) across RIPE RIS collectors; not in the bgp.tools anycast prefix list (checked 9 Dec 2026; the same list flags 1.1.1.1 and 8.8.8.8 so the check discriminates).",
     "asn": "AS14618",
     "latitude": -34.93129,
-    "longitude": 138.59669,
-    "doNotUse": [
-      "8.8.8.8",
-      "1.1.1.1",
-      "144.6.31.215",
-      "104.28.*.* (Cloudflare space, used in current docs samples; likely anycast in practice)"
-    ]
+    "longitude": 138.59669
   },
   "restEndpoints": [
     {
@@ -177,8 +165,7 @@
       "exampleArgs": {
         "asn": "AS14618",
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "country-by-ip",
@@ -420,8 +407,7 @@
       ],
       "exampleArgs": {
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "country-info",
@@ -637,8 +623,7 @@
       "exampleArgs": {
         "code": "au",
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "hazard-report",
@@ -770,8 +755,7 @@
           "description": "True when the address is in a well-known public anycast range served from many locations."
         }
       ],
-      "exampleArgs": {},
-      "deprecatedAliasNotes": []
+      "exampleArgs": {}
     },
     {
       "id": "ip-geolocation",
@@ -1476,8 +1460,7 @@
       ],
       "exampleArgs": {
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "ip-geolocation-full",
@@ -2311,8 +2294,7 @@
       ],
       "exampleArgs": {
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "ip-geolocation-with-confidence",
@@ -3044,8 +3026,7 @@
       ],
       "exampleArgs": {
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "network-by-ip",
@@ -3306,8 +3287,7 @@
       ],
       "exampleArgs": {
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "timezone-by-ip",
@@ -3407,8 +3387,7 @@
           "description": "The corresponding UTC time, formatted in ISO 8601 \"O\" format. This value is omitted if the 'utcReference' parameter was not supplied or was invalid."
         }
       ],
-      "exampleArgs": {},
-      "deprecatedAliasNotes": []
+      "exampleArgs": {}
     },
     {
       "id": "timezone-info",
@@ -3510,8 +3489,7 @@
       ],
       "exampleArgs": {
         "timeZoneId": "Australia/Sydney"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "user-agent-info",
@@ -3605,8 +3583,7 @@
       ],
       "exampleArgs": {
         "userAgentRaw": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "user-risk",
@@ -3658,8 +3635,7 @@
           "description": "A human-readable description of the risk assessment and recommended action (e.g. \"low risk\", \"moderate risk - challenge\", \"high risk - drop\")."
         }
       ],
-      "exampleArgs": {},
-      "deprecatedAliasNotes": []
+      "exampleArgs": {}
     },
     {
       "id": "asn-info-full",
@@ -3698,8 +3674,7 @@
           "enum": null,
           "description": "This parameter caps the max number of 'receivingFrom' and 'transitTo' entries to retrieve. The default value and the hard limit are 50",
           "limit": {
-            "max": 50,
-            "source": "docs: default and hard limit 50"
+            "max": 50
           }
         }
       ],
@@ -3947,10 +3922,7 @@
       "exampleArgs": {
         "asn": "AS14618",
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": [
-        "getAsnInfoExtended (Python get_asn_info_extended, .NET GetAsnInfoExtendedAsync) - present in some SDKs today; keep as deprecated alias"
-      ]
+      }
     },
     {
       "id": "asn-info-receiving-from",
@@ -3980,8 +3952,7 @@
           "enum": null,
           "description": "number of receivingFrom entries to retrieve. 50 is the hard limit",
           "limit": {
-            "max": 50,
-            "source": "docs+server hard limit"
+            "max": 50
           }
         },
         {
@@ -4177,8 +4148,7 @@
         "batchSize": 10,
         "offset": 0,
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "asn-info-transit-to",
@@ -4208,8 +4178,7 @@
           "enum": null,
           "description": "number of transitTo entries to retrieve. 50 is the hard limit",
           "limit": {
-            "max": 50,
-            "source": "docs+server hard limit"
+            "max": 50
           }
         },
         {
@@ -4405,8 +4374,7 @@
         "batchSize": 10,
         "offset": 0,
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "asn-rank-list",
@@ -4427,8 +4395,7 @@
           "enum": null,
           "description": "Requested batch size. Maximum value = 1000",
           "limit": {
-            "max": 1000,
-            "source": "docs"
+            "max": 1000
           }
         },
         {
@@ -4575,8 +4542,7 @@
       ],
       "exampleArgs": {
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "prefixes-list",
@@ -4606,8 +4572,7 @@
           "enum": null,
           "description": "Requested batch size. Maximum value = 1000",
           "limit": {
-            "max": 1000,
-            "source": "docs"
+            "max": 1000
           }
         },
         {
@@ -4815,8 +4780,7 @@
       ],
       "exampleArgs": {
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "address-space-stats-ipv4",
@@ -4928,8 +4892,7 @@
           "description": "RIR data timestamp in ISO 8601 format"
         }
       ],
-      "exampleArgs": {},
-      "deprecatedAliasNotes": []
+      "exampleArgs": {}
     },
     {
       "id": "network-by-cidr",
@@ -4948,7 +4911,7 @@
           "required": true,
           "default": null,
           "enum": null,
-          "description": "IPv4 or IPv6 range in CIDR notation, such as 8.8.8.0/24 or 2001:4860::/32. The prefix length can be 0–32 for IPv4 and 0–128 for IPv6. Host bits are ignored. If the range sits inside a single announced BGP prefix, or inside a single unannounced block, the response describes that prefix or block instead"
+          "description": "IPv4 or IPv6 range in CIDR notation, such as 8.0.0.0/8 or 2001:db8::/32. The prefix length can be 0–32 for IPv4 and 0–128 for IPv6. Host bits are ignored. If the range sits inside a single announced BGP prefix, or inside a single unannounced block, the response describes that prefix or block instead"
         },
         {
           "defaultNote": null,
@@ -4977,8 +4940,7 @@
           "enum": null,
           "description": "Number of registered blocks (subnets) to return for each announced network. Defaults to 20, which is also the maximum",
           "limit": {
-            "max": 20,
-            "source": "docs"
+            "max": 20
           }
         },
         {
@@ -5017,7 +4979,7 @@
         {
           "name": "cidr",
           "type": "string",
-          "description": "The range this response describes: the requested CIDR, or the announced BGP prefix or unannounced block that contains it when the request is narrower (e.g. \"8.8.8.0/24\" for 8.8.8.8/32)."
+          "description": "The range this response describes: the requested CIDR, or the announced BGP prefix or unannounced block that contains it when the request is narrower (e.g. \"8.0.0.0/8\" for 8.0.0.0/8)."
         },
         {
           "name": "parent",
@@ -5517,8 +5479,7 @@
       "exampleArgs": {
         "cidr": "8.0.0.0/8",
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "tor-exit-nodes-list",
@@ -5539,8 +5500,7 @@
           "enum": null,
           "description": "Requested batch size. Maximum value = 1000",
           "limit": {
-            "max": 1000,
-            "source": "docs"
+            "max": 1000
           }
         },
         {
@@ -5742,8 +5702,7 @@
       ],
       "exampleArgs": {
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "email-verify",
@@ -5817,8 +5776,7 @@
       ],
       "exampleArgs": {
         "emailAddress": "support@bigdatacloud.com"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "phone-number-validate",
@@ -6077,8 +6035,7 @@
         "number": "201+867-5309",
         "countryCode": "us",
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "phone-number-validate-by-ip",
@@ -6341,8 +6298,7 @@
         "number": "884633490",
         "localityLanguage": "en",
         "ip": "54.91.86.70"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "reverse-geocode",
@@ -6618,8 +6574,7 @@
         "latitude": -34.93129,
         "longitude": 138.59669,
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "reverse-geocode-with-timezone",
@@ -6947,8 +6902,7 @@
         "latitude": -34.93129,
         "longitude": 138.59669,
         "localityLanguage": "en"
-      },
-      "deprecatedAliasNotes": []
+      }
     },
     {
       "id": "timezone-by-location",
@@ -7064,42 +7018,14 @@
       "exampleArgs": {
         "latitude": -34.93129,
         "longitude": 138.59669
-      },
-      "deprecatedAliasNotes": []
+      }
     }
   ],
-  "excludedFromSdks": [
-    {
-      "path": "/data/countries",
-      "reason": "Not public (Pol, 9 Dec 2026). Remove from every SDK and the MCP server."
-    },
-    {
-      "path": "/data/address-space-stats-ipv6",
-      "reason": "In server code, not in public docs"
-    },
-    {
-      "path": "/data/ip-geolocation-per-country",
-      "reason": "In server code, not in public docs"
-    },
-    {
-      "path": "/data/where-am-i",
-      "reason": "Not in docs"
-    }
-  ],
-  "freeKeylessClientSide": {
-    "note": "Not part of the keyed SDKs. Only the six client-side packages (JS/React/Vue/React Native/Flutter/Swift/Kotlin) use these. Base https://api.bigdatacloud.net/data. No key. 402 means a client-side endpoint was called from a server.",
-    "endpoints": [
-      "reverse-geocode-client",
-      "am-i-roaming",
-      "client-ip",
-      "client-info"
-    ]
-  },
+  "excludedFromSdks": [],
   "graphql": {
-    "source": "Server code ApiServer/Graphql/Roots/*.cs (15 Nov 2026 clone). Authoritative for the SDK GraphQL clients; the website GraphQL docs are stale and will be fixed after the SDKs ship.",
     "method": "POST",
     "contentType": "application/json",
-    "authHeader": "x-bdc-key (the security engine falls back to this header for every route incl. /graphql/*)",
+    "authHeader": "x-bdc-key",
     "camelCaseNote": "Server declares PascalCase names; GraphQL.NET camel-cases them on the wire.",
     "schemas": {
       "ip-geolocation": {
@@ -7149,8 +7075,7 @@
               "latitude": "Float",
               "longitude": "Float",
               "locale": "String default \"en\""
-            },
-            "note": "server throws ExecutionError \"invalid coordinates\" outside +/-90, +/-180"
+            }
           }
         ]
       },
@@ -7179,14 +7104,7 @@
         "roots": [
           {
             "field": "ipV4",
-            "args": {},
-            "note": "address space stats IPv4 (REST twin: address-space-stats-ipv4)"
-          },
-          {
-            "field": "ipV6",
-            "args": {},
-            "note": "NOT public in REST docs: do not wrap in the SDKs (same rule as /data/address-space-stats-ipv6)",
-            "sdkScope": "exclude"
+            "args": {}
           },
           {
             "field": "asnInfoFull",
@@ -7208,49 +7126,10 @@
               "locale": "String default \"en\""
             }
           }
-        ],
-        "note": "ipV4 and ipV6 take no arguments"
+        ]
       }
-    },
-    "notInScope": "/graphql/free (myLocation, myConnection) is keyless, undocumented as an SDK surface; do not wrap."
-  },
-  "knownDocVsCodeConflicts": [
-    {
-      "id": "C1",
-      "topic": "hazardReport.isAnycast",
-      "detail": "Live docs list isAnycast on /data/hazard-report and inside hazardReport of /data/ip-geolocation-full. The 15 Nov server clone has no isAnycast anywhere (HazardReportObject.cs has 17 fields; GraphQL HazardReportType likewise). Probably shipped after 15 Nov. Docs decide: model isAnycast as an optional boolean (nullable, never default false) in REST. For GraphQL do not request it until the server schema is re-checked."
-    },
-    {
-      "id": "C2",
-      "topic": "SDK-only hazard fields",
-      "detail": "Six SDKs model isKnownAsDatacenter, isKnownAsBot, isBlacklistedAaTools. They are in neither the docs nor the server code. Remove them (keep via the raw passthrough if the API ever sends them)."
-    },
-    {
-      "id": "C3",
-      "topic": "Server routes not in docs",
-      "detail": "countries, address-space-stats-ipv6, ip-geolocation-per-country, where-am-i exist in DataController.cs but are not documented. Excluded."
-    },
-    {
-      "id": "C4",
-      "topic": "Key location",
-      "detail": "Server reads ?key= first and x-bdc-key only as a fallback; both work. Docs describe the header. Standard: header only."
-    },
-    {
-      "id": "C5",
-      "topic": "batchSize defaults",
-      "detail": "Server default is 10 for paged lists, requests to asn-info-receiving-from/transit-to must pass batchSize and offset (hard limit 50). Several SDKs default to 15 or 25. Standard: omit optional params unless the caller sets them; for the two required-paging endpoints default batchSize=10, offset=0 to match the docs sample."
-    },
-    {
-      "id": "C6",
-      "topic": "Website GraphQL docs",
-      "detail": "Stale versus the server schema (Pol: SDK ipData/locality usage is correct). Website update comes after the SDK release wave."
-    },
-    {
-      "id": "C7",
-      "topic": "Docs sample IPs",
-      "detail": "Current docs samples use 104.28.x.x (Cloudflare AS13335). Cloudflare space is anycast-served in practice. Replace in the website phase once Pol approves the example IP."
     }
-  ],
+  },
   "hazardReportFields": [
     "isKnownAsTorServer",
     "isKnownAsVpn",

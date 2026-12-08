@@ -30,7 +30,8 @@ export interface BigDataCloudErrorInit {
  */
 export class BigDataCloudError extends Error {
   readonly kind: ErrorKind;
-  readonly statusCode: number;
+  /** HTTP status. Null when the call never received a response, which is a network error. */
+  readonly statusCode: number | null;
   /** Server `description` field, when the body included one. */
   readonly description?: string;
   /**
@@ -56,7 +57,7 @@ export class BigDataCloudError extends Error {
     super(init.message);
     this.name = 'BigDataCloudError';
     this.kind = init.kind;
-    this.statusCode = init.statusCode ?? 0;
+    this.statusCode = init.statusCode === undefined ? null : init.statusCode;
     this.description = init.description;
     this.apiDescription = init.description;
     this.path = init.path;
@@ -68,34 +69,29 @@ export class BigDataCloudError extends Error {
 }
 
 /**
- * Classify an HTTP status. 403 (and 401) use the description text.
+ * Classify an HTTP status.
  *
- * Quota matches `quota`, `limit` or `exceed`, and the authentication-docs sentence
- * that says the monthly request amount "has been reached" (that sentence does not
- * contain those three words). The documented invalid-key sentence is
- * "access denied or your quota limit has been exceeded": it matches both sets of
- * words, and is classified as InvalidKey.
+ * 403 uses the description text only. Both "monthly" and "reached" means the
+ * monthly quota is used up. The generic sentence "access denied or your quota
+ * limit has been exceeded" is an invalid, missing, blacklisted or not-entitled
+ * key. Any other 403 is access denied. The word "quota" on its own is not enough.
+ * HTTP 401 is InvalidRequest: the API does not send 401.
  */
 export function classifyHttpStatus(status: number, description?: string): ErrorKind {
   if (status === 404) return 'NotFound';
-  if (status === 400 || status === 405 || status === 406) return 'InvalidRequest';
-  if (status === 401 || status === 403) return classifyDenied(status, description);
+  if (status === 400 || status === 401 || status === 405 || status === 406) return 'InvalidRequest';
+  if (status === 403) return classifyDenied(description);
   if (status >= 500) return 'Server';
   if (status >= 400) return 'InvalidRequest';
   if (status === 0) return 'Configuration';
   return 'Server';
 }
 
-function classifyDenied(status: number, description?: string): ErrorKind {
+function classifyDenied(description?: string): ErrorKind {
   const text = (description ?? '').toLowerCase();
-  const monthlyQuota = /monthly/.test(text) && /reached|exceed|quota|limit/.test(text);
-  const briefQuota = /quota|limit|exceed/.test(text);
-  const invalidKey = /key|unauthori|access denied/.test(text);
-
-  if (monthlyQuota) return 'QuotaExceeded';
-  if (briefQuota && !/access denied/.test(text)) return 'QuotaExceeded';
-  if (invalidKey) return 'InvalidKey';
-  return status === 401 ? 'InvalidKey' : 'AccessDenied';
+  if (text.includes('monthly') && text.includes('reached')) return 'QuotaExceeded';
+  if (text.includes('access denied or your quota limit has been exceeded')) return 'InvalidKey';
+  return 'AccessDenied';
 }
 
 export function readErrorDescription(body: string): string | undefined {

@@ -1,4 +1,5 @@
 import { expectModel } from '../decode.js';
+import { configurationError } from '../error.js';
 import type { HttpClient } from '../httpClient.js';
 import {
   decodeAddressSpaceStatsIpv4Response,
@@ -209,7 +210,7 @@ export class NetworkEngineeringApi {
     return expectModel(
       decodeNetworksByCidrResponse(await this.http.get('network-by-cidr', {
         cidr: requiredString('cidr', cidr),
-        depthLimit: integerParam('depthLimit', options?.depthLimit, { min: 0 }),
+        depthLimit: integerParam('depthLimit', options?.depthLimit, { min: 1 }),
         localityLanguage: languageParam(language),
         subnetsBatchSize: integerParam('subnetsBatchSize', options?.subnetsBatchSize, { min: 1, max: SUBNETS_BATCH_MAX }),
         subnetsOffset: integerParam('subnetsOffset', options?.subnetsOffset, { min: 0 }),
@@ -301,7 +302,10 @@ function resolveBgpOptions(
       };
     }
     if (ipv4OrOptions && typeof ipv4OrOptions === 'object') {
-      return { ...ipv4OrOptions, asn: ipv4OrOptions.asn ?? asnOrOptions };
+      if (ipv4OrOptions.asn !== undefined && ipv4OrOptions.asn !== asnOrOptions) {
+        throw configurationError('asn was given twice with different values.');
+      }
+      return { ...ipv4OrOptions, asn: asnOrOptions };
     }
     return { asn: asnOrOptions };
   }

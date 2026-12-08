@@ -4,6 +4,7 @@
  *
  * Every documented field is nullable. Missing booleans stay null, never false.
  * Missing numbers stay null, never 0. Unknown fields are kept on `extra` and `raw`.
+ * `totalAddresses`, `totalAnnounced` and `size` are `bigint` so a 128-bit count stays exact.
  */
 
 export interface JsonModel {
@@ -28,6 +29,19 @@ function asBoolean(value: unknown): boolean | null {
 
 function asNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function asBigInt(value: unknown): bigint | null {
+  if (typeof value === 'bigint') return value;
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return BigInt(value);
+  if (typeof value === 'string' && /^-?(?:0|[1-9]\d*)$/.test(value)) {
+    try {
+      return BigInt(value);
+    } catch {
+      return null;
+    }
+  }
+  return null;
 }
 
 function extraFields(value: Record<string, unknown>, known: readonly string[]): Record<string, unknown> {
@@ -483,7 +497,8 @@ export interface Network extends JsonModel {
   bgpPrefix: string | null;
   bgpPrefixNetworkAddress: string | null;
   bgpPrefixLastAddress: string | null;
-  totalAddresses: number | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  totalAddresses: bigint | null;
   carriers: AsnInfo[] | null;
   viaCarriers: AsnSummary[] | null;
 }
@@ -504,7 +519,7 @@ export function decodeNetwork(value: unknown): Network | null {
     bgpPrefix: asString(record.bgpPrefix),
     bgpPrefixNetworkAddress: asString(record.bgpPrefixNetworkAddress),
     bgpPrefixLastAddress: asString(record.bgpPrefixLastAddress),
-    totalAddresses: asNumber(record.totalAddresses),
+    totalAddresses: asBigInt(record.totalAddresses),
     carriers: mapList(record.carriers, decodeAsnInfo),
     viaCarriers: mapList(record.viaCarriers, decodeAsnSummary),
     raw: record,
@@ -642,7 +657,8 @@ export interface NetworkByIpResponse extends JsonModel {
   bgpPrefix: string | null;
   bgpPrefixNetworkAddress: string | null;
   bgpPrefixLastAddress: string | null;
-  totalAddresses: number | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  totalAddresses: bigint | null;
   carriers: AsnInfo[] | null;
   viaCarriers: AsnSummary[] | null;
 }
@@ -664,7 +680,7 @@ export function decodeNetworkByIpResponse(value: unknown): NetworkByIpResponse |
     bgpPrefix: asString(record.bgpPrefix),
     bgpPrefixNetworkAddress: asString(record.bgpPrefixNetworkAddress),
     bgpPrefixLastAddress: asString(record.bgpPrefixLastAddress),
-    totalAddresses: asNumber(record.totalAddresses),
+    totalAddresses: asBigInt(record.totalAddresses),
     carriers: mapList(record.carriers, decodeAsnInfo),
     viaCarriers: mapList(record.viaCarriers, decodeAsnSummary),
     raw: record,
@@ -954,8 +970,10 @@ export function decodePrefixesListResponse(value: unknown): PrefixesListResponse
 
 export interface RirAddressStats extends JsonModel {
   name: string | null;
-  totalAddresses: number | null;
-  totalAnnounced: number | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  totalAddresses: bigint | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  totalAnnounced: bigint | null;
   totalBogon: number | null;
 }
 
@@ -966,8 +984,8 @@ export function decodeRirAddressStats(value: unknown): RirAddressStats | null {
   if (!record) return null;
   return {
     name: asString(record.name),
-    totalAddresses: asNumber(record.totalAddresses),
-    totalAnnounced: asNumber(record.totalAnnounced),
+    totalAddresses: asBigInt(record.totalAddresses),
+    totalAnnounced: asBigInt(record.totalAnnounced),
     totalBogon: asNumber(record.totalBogon),
     raw: record,
     extra: extraFields(record, RirAddressStats_KEYS),
@@ -976,8 +994,10 @@ export function decodeRirAddressStats(value: unknown): RirAddressStats | null {
 
 export interface AddressSpaceDistribution extends JsonModel {
   name: string | null;
-  totalAddresses: number | null;
-  totalAnnounced: number | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  totalAddresses: bigint | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  totalAnnounced: bigint | null;
   totalBogon: number | null;
   rirs: RirAddressStats[] | null;
 }
@@ -989,8 +1009,8 @@ export function decodeAddressSpaceDistribution(value: unknown): AddressSpaceDist
   if (!record) return null;
   return {
     name: asString(record.name),
-    totalAddresses: asNumber(record.totalAddresses),
-    totalAnnounced: asNumber(record.totalAnnounced),
+    totalAddresses: asBigInt(record.totalAddresses),
+    totalAnnounced: asBigInt(record.totalAnnounced),
     totalBogon: asNumber(record.totalBogon),
     rirs: mapList(record.rirs, decodeRirAddressStats),
     raw: record,
@@ -999,8 +1019,10 @@ export function decodeAddressSpaceDistribution(value: unknown): AddressSpaceDist
 }
 
 export interface AddressSpaceStatsIpv4Response extends JsonModel {
-  totalAddresses: number | null;
-  totalAnnounced: number | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  totalAddresses: bigint | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  totalAnnounced: bigint | null;
   totalBogon: number | null;
   distribution: AddressSpaceDistribution[] | null;
   updated: string | null;
@@ -1014,8 +1036,8 @@ export function decodeAddressSpaceStatsIpv4Response(value: unknown): AddressSpac
   const record = asRecord(value);
   if (!record) return null;
   return {
-    totalAddresses: asNumber(record.totalAddresses),
-    totalAnnounced: asNumber(record.totalAnnounced),
+    totalAddresses: asBigInt(record.totalAddresses),
+    totalAnnounced: asBigInt(record.totalAnnounced),
     totalBogon: asNumber(record.totalBogon),
     distribution: mapList(record.distribution, decodeAddressSpaceDistribution),
     updated: asString(record.updated),
@@ -1030,8 +1052,10 @@ export interface CidrNetwork extends JsonModel {
   cidr: string | null;
   type: string | null;
   deepCount: number | null;
-  totalAnnounced: number | null;
-  size: number | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  totalAnnounced: bigint | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  size: bigint | null;
   bogonsCount: number | null;
   subnets: unknown[] | null;
   registry: string | null;
@@ -1044,7 +1068,8 @@ export interface CidrNetwork extends JsonModel {
   bgpPrefix: string | null;
   bgpPrefixNetworkAddress: string | null;
   bgpPrefixLastAddress: string | null;
-  totalAddresses: number | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  totalAddresses: bigint | null;
   carriers: AsnInfo[] | null;
   viaCarriers: AsnSummary[] | null;
   totalSubnets: number | null;
@@ -1059,8 +1084,8 @@ export function decodeCidrNetwork(value: unknown): CidrNetwork | null {
     cidr: asString(record.cidr),
     type: asString(record.type),
     deepCount: asNumber(record.deepCount),
-    totalAnnounced: asNumber(record.totalAnnounced),
-    size: asNumber(record.size),
+    totalAnnounced: asBigInt(record.totalAnnounced),
+    size: asBigInt(record.size),
     bogonsCount: asNumber(record.bogonsCount),
     subnets: asUnknownList(record.subnets),
     registry: asString(record.registry),
@@ -1073,7 +1098,7 @@ export function decodeCidrNetwork(value: unknown): CidrNetwork | null {
     bgpPrefix: asString(record.bgpPrefix),
     bgpPrefixNetworkAddress: asString(record.bgpPrefixNetworkAddress),
     bgpPrefixLastAddress: asString(record.bgpPrefixLastAddress),
-    totalAddresses: asNumber(record.totalAddresses),
+    totalAddresses: asBigInt(record.totalAddresses),
     carriers: mapList(record.carriers, decodeAsnInfo),
     viaCarriers: mapList(record.viaCarriers, decodeAsnSummary),
     totalSubnets: asNumber(record.totalSubnets),
@@ -1117,7 +1142,8 @@ export interface AnnouncedNetwork extends JsonModel {
   bgpPrefix: string | null;
   bgpPrefixNetworkAddress: string | null;
   bgpPrefixLastAddress: string | null;
-  totalAddresses: number | null;
+  /** Exact address count. `bigint` so an IPv6 value above 2^53 is not rounded. Missing stays null. */
+  totalAddresses: bigint | null;
   carriers: AsnInfo[] | null;
   viaCarriers: AsnSummary[] | null;
   totalSubnets: number | null;
@@ -1140,7 +1166,7 @@ export function decodeAnnouncedNetwork(value: unknown): AnnouncedNetwork | null 
     bgpPrefix: asString(record.bgpPrefix),
     bgpPrefixNetworkAddress: asString(record.bgpPrefixNetworkAddress),
     bgpPrefixLastAddress: asString(record.bgpPrefixLastAddress),
-    totalAddresses: asNumber(record.totalAddresses),
+    totalAddresses: asBigInt(record.totalAddresses),
     carriers: mapList(record.carriers, decodeAsnInfo),
     viaCarriers: mapList(record.viaCarriers, decodeAsnSummary),
     totalSubnets: asNumber(record.totalSubnets),

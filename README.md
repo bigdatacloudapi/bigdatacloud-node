@@ -31,6 +31,8 @@ const geo = await client.ipGeolocation.get('54.91.86.70');
 console.log(geo.country?.name, geo.location?.city);
 ```
 
+The snippet uses top-level `await`, so run it as an ES module (`.mjs`, or `"type": "module"`).
+
 The client reads the API key from the `BIGDATACLOUD_API_KEY` environment variable.
 
 ## Authentication
@@ -131,13 +133,13 @@ Failures throw `BigDataCloudError`. `kind` is stable. `description` is the serve
 | kind | When |
 |---|---|
 | `Configuration` | Missing API key, or an argument rejected before the request |
-| `InvalidKey` | 401, or 403 whose description indicates an invalid, missing or unauthorised key |
-| `QuotaExceeded` | 403 whose description indicates the monthly quota was exceeded |
-| `AccessDenied` | 403 that matches neither of the above |
+| `InvalidKey` | 403 whose description is "access denied or your quota limit has been exceeded" |
+| `QuotaExceeded` | 403 whose description contains both "monthly" and "reached" |
+| `AccessDenied` | any other 403. The word "quota" on its own is not a quota error |
 | `NotFound` | 404 |
-| `InvalidRequest` | 400, 405 or 406 |
+| `InvalidRequest` | 400, 401, 405 or 406. The API does not send HTTP 401 for a bad key |
 | `Server` | 5xx after retries, or a 200 body that was not a JSON object |
-| `Network` | Connection failure or timeout, after retries |
+| `Network` | Connection failure or timeout, after retries. `statusCode` is null |
 
 ```ts
 import { BigDataCloudError } from 'bigdatacloud';
@@ -153,7 +155,7 @@ The client retries only GET requests, and only on a network error or HTTP 500, 5
 
 ## Raw and extra fields
 
-Each object has `raw` (the parsed JSON for that object) and `extra` (keys this SDK does not model). Nested objects have their own `raw` and `extra`. A field the API adds tomorrow is readable the day it ships. Missing booleans stay `null`, not `false`. Missing numbers stay `null`, not `0`.
+Each object has `raw` (the parsed JSON for that object) and `extra` (keys this SDK does not model). Nested objects have their own `raw` and `extra`. A field the API adds tomorrow is readable the day it ships. Missing booleans stay `null`, not `false`. Missing numbers stay `null`, not `0`. `totalAddresses`, `totalAnnounced` and `size` are `bigint`, so an IPv6 address count above 2^53 stays exact.
 
 ```ts
 const geo = await client.ipGeolocation.get('54.91.86.70');
@@ -167,7 +169,7 @@ console.log(geo.country?.extra);
 
 This package follows [semantic versioning](https://semver.org/). Breaking changes, including the removal of `getAllCountries`, ship as a major version. See [CHANGELOG.md](CHANGELOG.md).
 
-Version 2.0.0 is the current release. The version string lives in `package.json`. The `User-Agent` header (`bigdatacloud-node/<version> (Node.js <runtime>)`) reads it from there.
+Version 2.0.0 is the current release. The version string lives in `package.json`. The build writes it into the `User-Agent` header (`bigdatacloud-node/<version> (Node.js <runtime>)`). Importing the package does not throw when that file is not beside the bundle.
 
 Upgrading from 1.x:
 

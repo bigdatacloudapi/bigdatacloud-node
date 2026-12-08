@@ -108,6 +108,11 @@ function assertDecoded(model: unknown, json: unknown, path = '$'): void {
     }
     return;
   }
+  if (typeof model === 'bigint' && (typeof json === 'number' || typeof json === 'bigint')) {
+    const expected = typeof json === 'bigint' ? json : BigInt(json);
+    assert.equal(model, expected, path);
+    return;
+  }
   assert.equal(model, json, path);
 }
 
@@ -517,12 +522,12 @@ describe('errors', () => {
     });
   });
 
-  it('classifies a short quota sentence and an unmatched 403', async () => {
+  it('does not treat the word quota on its own as QuotaExceeded', async () => {
     srv.reset();
     srv.responder = () => ({ status: 403, body: JSON.stringify({ description: 'quota exceeded' }) });
     await assert.rejects(() => client().ipGeolocation.get(), (error: unknown) => {
       assert.ok(error instanceof BigDataCloudError);
-      assert.equal(error.kind, 'QuotaExceeded');
+      assert.equal(error.kind, 'AccessDenied');
       return true;
     });
     srv.reset();
@@ -548,12 +553,23 @@ describe('errors', () => {
     }
   });
 
-  it('maps an empty 401 to InvalidKey', async () => {
+  it('maps HTTP 401 to InvalidRequest even when the body uses the invalid-key sentence', async () => {
     srv.reset();
     srv.responder = () => ({ status: 401, body: '' });
     await assert.rejects(() => client().reverseGeocoding.reverseGeocode(EXAMPLE_LATITUDE, EXAMPLE_LONGITUDE), (error: unknown) => {
       assert.ok(error instanceof BigDataCloudError);
-      assert.equal(error.kind, 'InvalidKey');
+      assert.equal(error.kind, 'InvalidRequest');
+      assert.equal(error.statusCode, 401);
+      return true;
+    });
+    srv.reset();
+    srv.responder = () => ({
+      status: 401,
+      body: JSON.stringify({ description: 'access denied or your quota limit has been exceeded' }),
+    });
+    await assert.rejects(() => client().ipGeolocation.get(), (error: unknown) => {
+      assert.ok(error instanceof BigDataCloudError);
+      assert.equal(error.kind, 'InvalidRequest');
       return true;
     });
   });
@@ -603,6 +619,7 @@ describe('errors', () => {
     await assert.rejects(() => failing.ipGeolocation.get(EXAMPLE_IP), (error: unknown) => {
       assert.ok(error instanceof BigDataCloudError);
       assert.equal(error.kind, 'Network');
+      assert.equal(error.statusCode, null);
       assert.equal(calls, 2);
       assert.equal(error.message.includes(secret), false);
       assert.equal(error.message.includes('SUPERSECRET'), false);
@@ -664,6 +681,12 @@ describe('validation', () => {
     await assert.rejects(() => c.networkEngineering.getReceivingFrom(EXAMPLE_ASN, { batchSize: 51 }));
     await assert.rejects(() => c.networkEngineering.getAsnInfoFull(EXAMPLE_ASN, { peersCap: 51 }));
     await assert.rejects(() => c.networkEngineering.getNetworksByCidr(EXAMPLE_CIDR, { subnetsBatchSize: 21 }));
+    await assert.rejects(() => c.networkEngineering.getNetworksByCidr(EXAMPLE_CIDR, { depthLimit: 0 }), (error: unknown) => {
+      assert.ok(error instanceof BigDataCloudError);
+      assert.equal(error.kind, 'Configuration');
+      assert.match(error.message, /depthLimit/);
+      return true;
+    });
     await assert.rejects(() => c.networkEngineering.getAsnRankList({ batchSize: 1001 }));
     await assert.rejects(() => c.networkEngineering.getTorExitNodes({ offset: -1 }));
     assert.equal(calls, 0);
@@ -709,6 +732,11 @@ describe('validation', () => {
       await client().networkEngineering.getBgpPrefixes({ ipv4: false, asn: EXAMPLE_ASN });
       assert.equal(queryOf(srv.captured[0]!.url).isv4, 'false');
       assert.equal(queryOf(srv.captured[0]!.url).ipv4, undefined);
+
+      srv.reset();
+      await client().networkEngineering.getBgpPrefixes(EXAMPLE_ASN, { asn: EXAMPLE_ASN, batchSize: 3 });
+      assert.equal(queryOf(srv.captured[0]!.url).asn, EXAMPLE_ASN);
+      assert.equal(queryOf(srv.captured[0]!.url).batchSize, '3');
     } finally {
       process.emitWarning = original;
     }
@@ -748,7 +776,52 @@ describe('validation', () => {
     await assert.rejects(() => guarded.request('/data/../secret'));
     await assert.rejects(() => guarded.request('/other/ip-geolocation'));
     await assert.rejects(() => guarded.request('/data/ip-geolocation', { key: 'nope' }));
+    await assert.rejects(() => guarded.networkEngineering.getBgpPrefixes('AS1', { asn: 'AS2' }), (error: unknown) => {
+      assert.ok(error instanceof BigDataCloudError);
+      assert.equal(error.kind, 'Configuration');
+      assert.match(error.message, /asn was given twice/);
+      return true;
+    });
+    assert.throws(() => new BigDataCloudClient('test-key', { baseUrl: 'https://example.com/prefix?x=1' }), (error: unknown) => {
+      assert.ok(error instanceof BigDataCloudError);
+      assert.equal(error.kind, 'Configuration');
+      return true;
+    });
     assert.equal(calls, 0);
+  });
+
+  it('keeps a path on baseUrl', async () => {
+    if (!srv.port) await srv.start();
+    srv.reset();
+    srv.responder = () => ({ status: 200, body: JSON.stringify(fixture('user-risk')) });
+    const prefixed = new BigDataCloudClient('test-key', {
+      baseUrl: `${srv.origin}/bdc`,
+      timeout: 5_000,
+      maxRetries: 0,
+    });
+    const risk = await prefixed.ipGeolocation.getUserRisk();
+    assert.equal(risk.risk, 'example');
+    assert.equal(new URL(srv.captured[0]!.url, srv.origin).pathname, '/bdc/data/user-risk');
+  });
+
+  it('keeps an IPv6 address count exact', async () => {
+    if (!srv.port) await srv.start();
+    const exact = '4835703278458516698824704';
+    const announced = '39614081257132168796771975168';
+    srv.reset();
+    srv.responder = () => ({ status: 200, body: readFileSync(join(fixtureDir, 'ipv6-with-confidence.json'), 'utf8') });
+    const geo = await client().ipGeolocation.getWithConfidenceArea('2001:db8:4860::8888');
+    assert.equal(typeof geo.network?.totalAddresses, 'bigint');
+    assert.equal(geo.network?.totalAddresses, BigInt(exact));
+    assert.equal(geo.network?.totalAddresses?.toString(), exact);
+
+    srv.reset();
+    srv.responder = () => ({ status: 200, body: readFileSync(join(fixtureDir, 'ipv6-network-by-cidr.json'), 'utf8') });
+    const tree = await client().networkEngineering.getNetworksByCidr('2001:db8::/32');
+    assert.equal(tree.networks?.[0]?.totalAnnounced, BigInt(announced));
+    assert.equal(tree.networks?.[0]?.size, BigInt(announced));
+    assert.equal(tree.networks?.[1]?.totalAddresses, BigInt(announced));
+    assert.notEqual(tree.networks?.[0]?.size, 0n);
   });
 });
 

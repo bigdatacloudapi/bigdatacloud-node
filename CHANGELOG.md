@@ -23,8 +23,9 @@ The unpublished 1.0.1 work (User-Agent telemetry and the API error description) 
 ### Changed
 
 - The API key is sent in the `x-bdc-key` header. `BIGDATACLOUD_API_KEY` is still the environment variable read by `fromEnvironment()`.
-- The User-Agent version is read from `package.json` at runtime.
-- Every documented response field is modelled. Booleans and numbers are `T | null`.
+- The User-Agent version is taken from `package.json` when the package is built. A bundle that cannot see that file still imports, and reports `0.0.0-unknown` only when no version was injected.
+- Every documented response field is modelled. Booleans and ordinary numbers are `T | null`.
+- `totalAddresses`, `totalAnnounced` and `size` are `bigint`, so a 128-bit IPv6 address count is not rounded and is never replaced with 0.
 - `getCountryByIp` returns the full country-by-IP payload. The country object is `result.country`.
 - Optional parameters are omitted unless the caller sets them. `localityLanguage` is no longer forced to `en`.
 - `getReceivingFrom` and `getTransitTo` send `batchSize=10` and `offset=0` when those arguments are omitted.
@@ -45,7 +46,9 @@ The unpublished 1.0.1 work (User-Agent telemetry and the API error description) 
 
 ### Fixed
 
-- 403 responses are classified from the server description into an invalid key, a quota failure, or access denied.
+- 403 responses are classified from the server description. Both "monthly" and "reached" is `QuotaExceeded`. The sentence "access denied or your quota limit has been exceeded" is `InvalidKey`. Any other 403, including one that only says "quota", is `AccessDenied`.
+- HTTP 401 is `InvalidRequest`. A network error leaves `statusCode` null.
+- `depthLimit` must be 1 or greater. `getBgpPrefixes` rejects two different `asn` values. A `baseUrl` path is kept on the request URL.
 - Retries run only for network failures and HTTP 500, 502, 503 and 504, with exponential back-off and jitter. 400, 403, 404 and 405 are not retried.
 
 ### Security
