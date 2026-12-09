@@ -21,7 +21,7 @@ export class VerificationApi {
   }
 
   /**
-   * Validate a phone number. `countryCode` is required (for example `us`).
+   * Validate a phone number. `countryCode` is required (for example `au`).
    * A string third argument is `localityLanguage`.
    */
   async validatePhone(

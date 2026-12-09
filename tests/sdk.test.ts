@@ -845,6 +845,8 @@ describe('version metadata', () => {
     assert.equal(SDK_VERSION, '2.0.0');
     assert.equal(USER_AGENT, `bigdatacloud-node/${SDK_VERSION} (Node.js ${process.version})`);
     assert.equal(EXAMPLE_IP, '54.91.86.70');
+    assert.equal(EXAMPLE_PHONE, '+61491570006');
+    assert.equal(EXAMPLE_COUNTRY_CODE, 'au');
   });
 });
 

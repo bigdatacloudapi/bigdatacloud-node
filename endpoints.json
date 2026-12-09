@@ -6032,8 +6032,8 @@
         }
       ],
       "exampleArgs": {
-        "number": "201+867-5309",
-        "countryCode": "us",
+        "number": "+61491570006",
+        "countryCode": "au",
         "localityLanguage": "en"
       }
     },
@@ -6295,7 +6295,7 @@
         }
       ],
       "exampleArgs": {
-        "number": "884633490",
+        "number": "+61491570006",
         "localityLanguage": "en",
         "ip": "54.91.86.70"
       }

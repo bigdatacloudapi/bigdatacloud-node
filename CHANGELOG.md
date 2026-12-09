@@ -32,7 +32,7 @@ The unpublished 1.0.1 work (User-Agent telemetry and the API error description) 
 - `getBgpPrefixes`, `getTorExitNodes` and `getAsnRankList` omit the page size unless you set it, so the server default applies. The previous client sent 25 or 15.
 - `ip` is optional on every endpoint that accepts it, including `getNetworkByIp` and `validatePhoneByIp`.
 - Supported Node.js versions are 22, 24 and 26.
-- Example calls use `54.91.86.70`.
+- Example calls use `54.91.86.70`. Phone examples use `+61491570006` with country code `au`.
 
 ### Deprecated
 
