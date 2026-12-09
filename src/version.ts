@@ -1,16 +1,12 @@
 /**
- * SDK version. Kept in sync with package.json — bump both together when releasing.
- * A literal (rather than a runtime package.json read) keeps this working
- * identically in both the CommonJS and ESM builds, and in bundlers that don't
- * ship package.json alongside dist/.
+ * The build writes this value from package.json into version.generated.ts.
+ * The module does not read the filesystem.
  */
-export const SDK_VERSION = '1.0.1';
+import { INJECTED_SDK_VERSION } from './version.generated.js';
 
-/**
- * User-Agent sent with every request, e.g.
- * `bigdatacloud-node/1.0.1 (Node.js v22.0.0)`.
- * Lets BigDataCloud identify official SDK traffic.
- */
+export const SDK_VERSION = INJECTED_SDK_VERSION;
+
+/** User-Agent sent on every request, for example `bigdatacloud-node/2.0.0 (Node.js v22.0.0)`. */
 export const USER_AGENT = `bigdatacloud-node/${SDK_VERSION} (Node.js ${
   typeof process !== 'undefined' && process.version ? process.version : 'unknown'
 })`;

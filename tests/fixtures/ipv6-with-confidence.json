@@ -1,0 +1,16 @@
+{
+  "ip": "2001:db8::1",
+  "network": {
+    "registry": "ARIN",
+    "registryStatus": "assigned",
+    "registeredCountry": "US",
+    "registeredCountryName": "United States of America",
+    "organisation": "Example Networks",
+    "isReachableGlobally": true,
+    "isBogon": false,
+    "bgpPrefix": "2001:db8::/46",
+    "bgpPrefixNetworkAddress": "2001:db8::",
+    "bgpPrefixLastAddress": "2001:db8:3:ffff:ffff:ffff:ffff:ffff",
+    "totalAddresses": 4835703278458516698824704
+  }
+}

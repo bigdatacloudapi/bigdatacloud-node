@@ -1,0 +1,121 @@
+{
+  "cidr": "example",
+  "parent": "example",
+  "networks": [
+    {
+      "cidr": "example",
+      "type": "example",
+      "deepCount": 1,
+      "totalAnnounced": 1,
+      "size": 1,
+      "bogonsCount": 1,
+      "subnets": [
+        "example"
+      ],
+      "registry": "example",
+      "registryStatus": "example",
+      "registeredCountry": "example",
+      "registeredCountryName": "example",
+      "organisation": "example",
+      "isReachableGlobally": false,
+      "isBogon": false,
+      "bgpPrefix": "example",
+      "bgpPrefixNetworkAddress": "example",
+      "bgpPrefixLastAddress": "example",
+      "totalAddresses": 1,
+      "carriers": [
+        {
+          "asn": "example",
+          "asnNumeric": 1,
+          "organisation": "example",
+          "name": "example",
+          "registry": "example",
+          "registeredCountry": "example",
+          "registeredCountryName": "example",
+          "registrationDate": "example",
+          "registrationLastChange": "example",
+          "totalIpv4Addresses": 1,
+          "totalIpv4Prefixes": 1,
+          "totalIpv4BogonPrefixes": 1,
+          "totalIpv6Prefixes": 1,
+          "totalIpv6BogonPrefixes": 1,
+          "rank": 1,
+          "rankText": "example"
+        }
+      ],
+      "viaCarriers": [
+        {
+          "asn": "example",
+          "asnNumeric": 1,
+          "organisation": "example",
+          "name": "example",
+          "registry": "example",
+          "registeredCountry": "example",
+          "registeredCountryName": "example",
+          "totalIpv4Addresses": 1,
+          "rank": 1,
+          "rankText": "example"
+        }
+      ],
+      "totalSubnets": 1
+    }
+  ],
+  "network": {
+    "registry": "example",
+    "registryStatus": "example",
+    "registeredCountry": "example",
+    "registeredCountryName": "example",
+    "organisation": "example",
+    "isReachableGlobally": false,
+    "isBogon": false,
+    "bgpPrefix": "example",
+    "bgpPrefixNetworkAddress": "example",
+    "bgpPrefixLastAddress": "example",
+    "totalAddresses": 1,
+    "carriers": [
+      {
+        "asn": "example",
+        "asnNumeric": 1,
+        "organisation": "example",
+        "name": "example",
+        "registry": "example",
+        "registeredCountry": "example",
+        "registeredCountryName": "example",
+        "registrationDate": "example",
+        "registrationLastChange": "example",
+        "totalIpv4Addresses": 1,
+        "totalIpv4Prefixes": 1,
+        "totalIpv4BogonPrefixes": 1,
+        "totalIpv6Prefixes": 1,
+        "totalIpv6BogonPrefixes": 1,
+        "rank": 1,
+        "rankText": "example"
+      }
+    ],
+    "viaCarriers": [
+      {
+        "asn": "example",
+        "asnNumeric": 1,
+        "organisation": "example",
+        "name": "example",
+        "registry": "example",
+        "registeredCountry": "example",
+        "registeredCountryName": "example",
+        "totalIpv4Addresses": 1,
+        "rank": 1,
+        "rankText": "example"
+      }
+    ],
+    "totalSubnets": 1,
+    "subnets": [
+      {
+        "startAddress": "example",
+        "endAddress": "example",
+        "organisation": "example",
+        "registeredCountry": "example",
+        "registeredCountryName": "example"
+      }
+    ]
+  },
+  "zzUnknownFutureField": "kept-by-passthrough"
+}

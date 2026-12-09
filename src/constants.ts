@@ -1,0 +1,10 @@
+/** Example values for docs, samples and tests. */
+export const EXAMPLE_IP = '54.91.86.70';
+export const EXAMPLE_ASN = 'AS14618';
+export const EXAMPLE_LATITUDE = -34.93129;
+export const EXAMPLE_LONGITUDE = 138.59669;
+export const EXAMPLE_CIDR = '8.0.0.0/8';
+export const EXAMPLE_TIME_ZONE = 'Australia/Sydney';
+export const EXAMPLE_EMAIL = 'support@bigdatacloud.com';
+export const EXAMPLE_PHONE = '+61491570006';
+export const EXAMPLE_COUNTRY_CODE = 'au';

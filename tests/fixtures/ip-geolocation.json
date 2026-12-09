@@ -1,0 +1,151 @@
+{
+  "ip": "example",
+  "localityLanguageRequested": "example",
+  "isReachableGlobally": false,
+  "country": {
+    "isoAlpha2": "example",
+    "isoAlpha3": "example",
+    "m49Code": 1,
+    "name": "example",
+    "isoName": "example",
+    "isoNameFull": "example",
+    "isoAdminLanguages": [
+      {
+        "isoAlpha3": "example",
+        "isoAlpha2": "example",
+        "isoName": "example",
+        "nativeName": "example"
+      }
+    ],
+    "unRegion": "example",
+    "currency": {
+      "numericCode": 1,
+      "code": "example",
+      "name": "example",
+      "minorUnits": 1
+    },
+    "wbRegion": {
+      "id": "example",
+      "iso2Code": "example",
+      "value": "example"
+    },
+    "wbIncomeLevel": {
+      "id": "example",
+      "iso2Code": "example",
+      "value": "example"
+    },
+    "callingCode": "example",
+    "countryFlagEmoji": "example",
+    "wikidataId": "example",
+    "geonameId": 1,
+    "isIndependent": false
+  },
+  "location": {
+    "principalSubdivision": "example",
+    "isoPrincipalSubdivision": "example",
+    "isoPrincipalSubdivisionCode": "example",
+    "continent": "example",
+    "continentCode": "example",
+    "city": "example",
+    "localityName": "example",
+    "postcode": "example",
+    "latitude": 1.5,
+    "longitude": 1.5,
+    "plusCode": "example",
+    "fips": {
+      "state": "example",
+      "county": "example",
+      "countySubdivision": "example",
+      "place": "example"
+    },
+    "csdCode": "example",
+    "timeZone": {
+      "ianaTimeId": "example",
+      "displayName": "example",
+      "effectiveTimeZoneFull": "example",
+      "effectiveTimeZoneShort": "example",
+      "utcOffsetSeconds": 1,
+      "utcOffset": "example",
+      "isDaylightSavingTime": false,
+      "localTime": "example",
+      "utcTime": "example"
+    },
+    "localityInfo": {
+      "administrative": [
+        {
+          "name": "example",
+          "description": "example",
+          "isoName": "example",
+          "order": 1,
+          "adminLevel": 1,
+          "isoCode": "example",
+          "wikidataId": "example",
+          "geonameId": 1,
+          "chinaAdminCode": "example"
+        }
+      ],
+      "informative": [
+        {
+          "name": "example",
+          "description": "example",
+          "isoName": "example",
+          "order": 1,
+          "adminLevel": 1,
+          "isoCode": "example",
+          "wikidataId": "example",
+          "geonameId": 1,
+          "chinaAdminCode": "example"
+        }
+      ]
+    }
+  },
+  "lastUpdated": "example",
+  "network": {
+    "registry": "example",
+    "registryStatus": "example",
+    "registeredCountry": "example",
+    "registeredCountryName": "example",
+    "organisation": "example",
+    "isReachableGlobally": false,
+    "isBogon": false,
+    "bgpPrefix": "example",
+    "bgpPrefixNetworkAddress": "example",
+    "bgpPrefixLastAddress": "example",
+    "totalAddresses": 1,
+    "carriers": [
+      {
+        "asn": "example",
+        "asnNumeric": 1,
+        "organisation": "example",
+        "name": "example",
+        "registry": "example",
+        "registeredCountry": "example",
+        "registeredCountryName": "example",
+        "registrationDate": "example",
+        "registrationLastChange": "example",
+        "totalIpv4Addresses": 1,
+        "totalIpv4Prefixes": 1,
+        "totalIpv4BogonPrefixes": 1,
+        "totalIpv6Prefixes": 1,
+        "totalIpv6BogonPrefixes": 1,
+        "rank": 1,
+        "rankText": "example"
+      }
+    ],
+    "viaCarriers": [
+      {
+        "asn": "example",
+        "asnNumeric": 1,
+        "organisation": "example",
+        "name": "example",
+        "registry": "example",
+        "registeredCountry": "example",
+        "registeredCountryName": "example",
+        "totalIpv4Addresses": 1,
+        "rank": 1,
+        "rankText": "example"
+      }
+    ]
+  },
+  "zzUnknownFutureField": "kept-by-passthrough"
+}

@@ -1,0 +1,21 @@
+{
+  "isKnownAsTorServer": false,
+  "isKnownAsVpn": false,
+  "isKnownAsProxy": false,
+  "isSpamhausDrop": false,
+  "isSpamhausEdrop": false,
+  "isSpamhausAsnDrop": false,
+  "isBlacklistedUceprotect": false,
+  "isBlacklistedBlocklistDe": false,
+  "isKnownAsMailServer": false,
+  "mailServerDomain": "example",
+  "isKnownAsPublicRouter": false,
+  "isBogon": false,
+  "isUnreachable": false,
+  "hostingLikelihood": 1,
+  "isHostingAsn": false,
+  "isCellular": false,
+  "iCloudPrivateRelay": false,
+  "isAnycast": false,
+  "zzUnknownFutureField": "kept-by-passthrough"
+}

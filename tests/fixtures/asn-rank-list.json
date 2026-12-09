@@ -1,0 +1,20 @@
+{
+  "total": 1,
+  "offset": 1,
+  "batch": 1,
+  "asns": [
+    {
+      "asn": "example",
+      "asnNumeric": 1,
+      "organisation": "example",
+      "name": "example",
+      "registry": "example",
+      "registeredCountry": "example",
+      "registeredCountryName": "example",
+      "totalIpv4Addresses": 1,
+      "rank": 1,
+      "rankText": "example"
+    }
+  ],
+  "zzUnknownFutureField": "kept-by-passthrough"
+}
