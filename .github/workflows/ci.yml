@@ -43,12 +43,15 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Live tests
+      - name: Require BIGDATACLOUD_API_KEY
         env:
           BIGDATACLOUD_API_KEY: ${{ secrets.BIGDATACLOUD_API_KEY }}
         run: |
           if [ -z "$BIGDATACLOUD_API_KEY" ]; then
-            echo "BIGDATACLOUD_API_KEY is not set; skipping live tests."
-            exit 0
+            echo "::error::BIGDATACLOUD_API_KEY is not set. Live API tests are required on scheduled, main-branch, and workflow_dispatch runs. Configure the secret (for example as an organization secret) and re-run this workflow."
+            exit 1
           fi
-          npm test
+      - name: Live tests
+        env:
+          BIGDATACLOUD_API_KEY: ${{ secrets.BIGDATACLOUD_API_KEY }}
+        run: npm test
